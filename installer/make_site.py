@@ -34,7 +34,7 @@ def main():
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
     here = pathlib.Path(__file__).resolve().parent
     shutil.copy(here / "index.html", out)
-    for f in [*(here.parent / "model/print").glob("*.stl"), here.parent / "docs/effects.gif", here.parent / "docs/screens.png"]:
+    for f in [*(here.parent / "model/print").glob("*.stl"), *(here.parent / "docs" / n for n in ("effects.gif", "screens.png", "compact-closed.png", "compact-open.png"))]:
         shutil.copy(f, out)
     (out / ".nojekyll").write_text("")
     print(f"{out}: version {version}, {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB")

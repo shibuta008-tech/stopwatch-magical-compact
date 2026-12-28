@@ -4,6 +4,12 @@ M5Stack [StopWatch (C152)](https://docs.m5stack.com/ja/core/StopWatch) 1 台を�
 
 *Firmware and a 3D-printed case that turn an M5Stack StopWatch into a magical-girl compact: voice changer, DJ scratch, tarot and a pen-factory game. Docs are in Japanese.*
 
+| フタを閉じたとき | フタを開いたとき |
+|---|---|
+| ![フタを閉じた完成図](docs/compact-closed.png) | ![フタを開いた完成図](docs/compact-open.png) |
+
+（3D モデルから描いた完成図です。写真ではありません）
+
 ![電源を入れたときのエフェクト 3 種類](docs/effects.gif)
 ![画面](docs/screens.png)
 ![ケースの部品](docs/model-parts.png)

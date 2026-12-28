@@ -15,6 +15,9 @@
   h2 { font-size:1.15rem; margin:36px 0 8px; }
   p { margin:8px 0; }
   img { display:block; width:100%; height:auto; border-radius:10px; margin:16px 0; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  figure { margin:0; text-align:center; font-size:.9rem; }
+  figure img { margin:12px 0 4px; }
   .sub { color:var(--sub); font-size:.9rem; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px; }
   .warn { background:var(--warn); border-radius:12px; padding:12px 16px; margin-top:16px; }
@@ -87,6 +90,11 @@
 
   <h2 class="ja">ケースを 3D プリントする</h2>
   <h2 class="en">3D-print the case</h2>
+  <div class="pair">
+    <figure><img src="compact-closed.png" alt=""><figcaption><span class="ja">フタを閉じたとき</span><span class="en">Closed</span></figcaption></figure>
+    <figure><img src="compact-open.png" alt=""><figcaption><span class="ja">フタを開いたとき</span><span class="en">Open</span></figcaption></figure>
+  </div>
+  <p class="sub"><span class="ja">3D モデルから描いた完成図です。</span><span class="en">Drawn from the 3D model.</span></p>
   <ul>
     <li><a href="1-base-and-lid.stl" download><span class="ja">本体とふた（PLA）</span><span class="en">Base and lid (PLA)</span></a></li>
     <li><a href="2-bezel-crest-emblem-buttons.stl" download><span class="ja">中枠、飾り、押しボタン 2 個（PLA）</span><span class="en">Bezel, crest, emblem, two buttons (PLA)</span></a></li>
