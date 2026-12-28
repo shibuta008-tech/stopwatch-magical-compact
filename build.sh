@@ -8,6 +8,8 @@
 #   ./build.sh upload [port]            flash: only the MAC in allowed_mac.txt, never one in protected_macs.txt,
 #                                       and only once a backup of that device exists
 #   ./build.sh restore FILE [port]      write a backup back
+#   ./build.sh site                     build, then put the browser installer together in .pio/site
+#   ./build.sh publish                  send .pio/site to GitHub Pages (only what is committed)
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$(pwd)
@@ -99,5 +101,20 @@ case "$cmd" in
     check_device "$port"
     case "$(basename "$f")" in "$(basename "$(backup_of "$MAC")")"-*) ;; *) echo "REFUSING: the backup of another device"; exit 1 ;; esac
     esptool --port "$port" --chip esp32s3 write_flash 0 "$f" ;;
-  *) sed -n '2,11p' "$0"; exit 2 ;;
+  site)
+    "$0" build
+    python3 -I installer/make_site.py .pio/build/stopwatch "$(date +%Y.%m.%d)-$(git describe --always --dirty)" .pio/site
+    echo "try it: python3 -m http.server -d .pio/site 8000, then http://localhost:8000 in Chrome" ;;
+  publish)
+    # One commit without history each time: old firmware does not pile up in the repository
+    [ -f .pio/site/manifest.json ] || { echo "run ./build.sh site first"; exit 1; }
+    version=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' .pio/site/manifest.json)
+    case "$version" in *-dirty) echo "REFUSING: built from uncommitted changes ($version). Commit, then ./build.sh site"; exit 1 ;; esac
+    export GIT_INDEX_FILE="$ROOT/.pio/site.index"
+    rm -f "$GIT_INDEX_FILE"
+    GIT_WORK_TREE="$ROOT/.pio/site" git --git-dir="$(git rev-parse --absolute-git-dir)" add -A -f .
+    commit=$(git commit-tree "$(git write-tree)" -m "Installer $version")
+    rm -f "$GIT_INDEX_FILE"
+    git push --force origin "$commit:refs/heads/gh-pages" ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
 esac

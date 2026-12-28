@@ -8,6 +8,16 @@ M5Stack [StopWatch (C152)](https://docs.m5stack.com/ja/core/StopWatch) 1 台を�
 ![画面](docs/screens.png)
 ![ケースの部品](docs/model-parts.png)
 
+## かんたんインストール（初めての人はこちら）
+
+**https://shibuta008-tech.github.io/stopwatch-magical-compact/**
+
+パソコンの Chrome か Edge で上のページを開き、StopWatch を USB でつないで「StopWatch に入れる」を押すだけです。ソフトを入れる必要はありません。更新も同じページからできます。
+
+*English: open the link above in Chrome or Edge on a computer, connect the StopWatch by USB and press “Install on the StopWatch”. Nothing else to install.*
+
+## 中身
+
 | 場所 | 内容 |
 |---|---|
 | `src/`、`assets/`、`platformio.ini`、`partitions.csv` | プログラム（PlatformIO） |
@@ -16,7 +26,9 @@ M5Stack [StopWatch (C152)](https://docs.m5stack.com/ja/core/StopWatch) 1 台を�
 | [docs/BUILD.md](docs/BUILD.md) | ケースの部品表と組み立て方 |
 | `tools/`、`test/` | 画面の下描き、音と絵の生成、テスト |
 
-書き込み方は [作る・書き込む](#作る書き込む) にあります。
+プログラムを自分で変えたい人は、[作る・書き込む](#作る書き込む) を見てください。
+
+`installer/` は、かんたんインストールのページの元です。
 
 ## 使い方
 
@@ -92,6 +104,8 @@ Grove に Unit Roller485 Lite をつなぐと、その盤がレコードにな�
 
 ## 作る・書き込む
 
+プログラムを変えたい人向けです。入れるだけなら[かんたんインストール](#かんたんインストール初めての人はこちら)を使ってください。
+
 **書き込むと、StopWatch に入っているアプリは消えます。** 先に中身を丸ごと保存する手順にしてあります。確認したのは macOS だけです。[uv](https://docs.astral.sh/uv/) が必要です。コンパイラーなどは、このフォルダの中に自動で入ります。
 
 1. StopWatch を USB でつなぎ、`./build.sh build` のあと `./build.sh mac` で MAC アドレスを調べます。
@@ -124,6 +138,6 @@ Grove に Unit Roller485 Lite をつなぐと、その盤がレコードにな�
 - タロットの絵: Pamela Colman Smith『Rider–Waite–Smith tarot』（1909 年）、パブリックドメイン。スキャンは [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck) から。
 - エフェクトの音は `tools/intro_sound.py` で合成したものです。
 - ペン工場の音は ChatGPT で生成したもの（AI 生成）を、`tools/pen_files.py` で整えたものです。`tools/pen_sound.py` を使うと、合成だけで作った別の音に差し替えられます。
-- [M5GFX](https://github.com/m5stack/M5GFX) と [M5Unified](https://github.com/m5stack/M5Unified) などのライブラリは、ビルドのときに取り込まれます。それぞれのライセンスに従います。
+- [M5GFX](https://github.com/m5stack/M5GFX) と [M5Unified](https://github.com/m5stack/M5Unified) などのライブラリは、ビルドのときに取り込まれます。それぞれのライセンスに従います。書き込みデータに含まれるものは [THIRD_PARTY.md](THIRD_PARTY.md) にまとめています。
 
 M5Stack とは関係のない個人の作品です。
