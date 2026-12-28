@@ -4,11 +4,13 @@
 #include <stdint.h>
 
 namespace app {
-enum Id : uint32_t { MENU, VOICE, SCRATCH, TAROT, PEN, COUNT };
+enum Id : uint32_t { MENU, VOICE, VOCODER, SCRATCH, TAROT, ASTRO, PEN, COUNT };
 [[noreturn]] void go(Id id);  // restarts into it
 }  // namespace app
 
 namespace voiceapp { void setup(); }
+namespace vocoderapp { void setup(); }  // so does this one
 namespace scratch { void setup(); void loop(); }
 namespace tarotapp { void setup(); void loop(); }
+namespace astroapp { void setup(); }  // it runs in a task of its own
 namespace penapp { void setup(); void loop(); }

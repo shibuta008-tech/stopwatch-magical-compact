@@ -8,10 +8,13 @@
 #include "changer.h"
 #include "idle_watch.h"
 #include "knob.h"
+#include "menu_swipe.h"
 #include "pen/pen_game.h"
 #include "scratch/player.h"
 #include "scratch/trim.h"
 #include "tarot/tarot.h"
+#include "vocoder/circle.h"
+#include "vocoder/robot.h"
 
 static constexpr float SR = 44643;
 static constexpr int BL = changer::BLOCK;
@@ -71,7 +74,7 @@ struct Room {
 
 static void skipLearning() {
   float z[BL] = {}, y[BL];
-  while (c.learning()) c.run(z, z, y, 0, 1);
+  while (c.ear.learning()) c.run(z, z, y, 0, 1);
 }
 
 // Voice in, changer, no speaker near: the output
@@ -163,22 +166,22 @@ static void test_learns_by_itself() {
     c = changer::Changer(); c.begin(SR);
     Room room(size, late);
     float y[BL], loud = 0;
-    while (c.learning()) {
+    while (c.ear.learning()) {
       float mic[BL] = {};
       room.hear(mic);
       c.run(mic, &room.sent[room.sent.size() - BL], y, 0, 1);
       for (float i : y) loud = std::max(loud, fabsf(i));
       room.sent.insert(room.sent.end(), y, y + BL);
     }
-    char m[90]; snprintf(m, sizeof(m), "way %.2f, %d late: %.0f dB, hiss %.3f", size, late, c.reduction(), loud); TEST_MESSAGE(m);
-    TEST_ASSERT_TRUE_MESSAGE(c.reduction() > 15 && loud < 0.08f, m);
+    char m[90]; snprintf(m, sizeof(m), "way %.2f, %d late: %.0f dB, hiss %.3f", size, late, c.ear.reduction(), loud); TEST_MESSAGE(m);
+    TEST_ASSERT_TRUE_MESSAGE(c.ear.reduction() > 15 && loud < 0.08f, m);
   }
 }
 
 // A word is said next to the speaker; what is left a while later
 static float after(float size, float shift, float volume, bool cancel) {
   c = changer::Changer(); c.begin(SR);
-  c.echoOff = !cancel;
+  c.ear.echoOff = !cancel;
   Room room(size, 200);
   Singer s;
   float end = 0;
@@ -452,6 +455,128 @@ static void test_talk() {
   TEST_ASSERT_EQUAL(0, run(60000, 0.15f));
 }
 
+// ---- the vocoder
+static void place(int s, float& x, float& y) {
+  const float a = (s % 12) * (float)M_PI / 6, r = circle::minor(s) ? 119 : 197;
+  x = 233 + r * sinf(a); y = 233 - r * cosf(a);
+}
+static void test_circle() {
+  for (int s = 0; s < circle::CHORDS; ++s) {
+    float x, y;
+    place(s, x, y);
+    TEST_ASSERT_EQUAL_INT(s, circle::at(x, y));
+    TEST_ASSERT_TRUE(circle::on(s, x, y));
+    if (!circle::minor(s)) TEST_ASSERT_EQUAL_INT((circle::root(s) + 7) % 12, circle::root((s + 1) % 12));  // a fifth on
+    else TEST_ASSERT_EQUAL_INT((circle::root(s - 12) + 9) % 12, circle::root(s));                          // the relative minor
+    // the name begins with the root's letter
+    static const int PC[7] = { 9, 11, 0, 2, 4, 5, 7 };  // A..G
+    const char* n = circle::name(s);
+    const int acc = n[1] == '#' ? 1 : n[1] == 'b' ? 11 : 0;
+    TEST_ASSERT_EQUAL_INT(circle::root(s), (PC[n[0] - 'A'] + acc) % 12);
+    TEST_ASSERT_EQUAL_INT(circle::minor(s), n[strlen(n) - 1] == 'm');
+    {
+      const music::Chord c = circle::chord(s);
+      TEST_ASSERT_EQUAL_INT(3, c.n);
+      int have = 0;
+      for (int i = 0; i < c.n; ++i) {
+        TEST_ASSERT_TRUE(c.note[i] >= 67 && c.note[i] < 79 && (!i || c.note[i] > c.note[i - 1]));
+        have |= 1 << ((c.note[i] - circle::root(s) + 60) % 12);
+      }
+      TEST_ASSERT_EQUAL_INT(1 | 1 << (circle::minor(s) ? 3 : 4) | 1 << 7, have);
+    }
+  }
+  TEST_ASSERT_FLOAT_WITHIN(20, 3000, robot::LowPass::hz(0.51f));
+  TEST_ASSERT_EQUAL_INT(circle::BUTTON, circle::at(233, 233));
+  TEST_ASSERT_EQUAL_INT(0, circle::chord(circle::NONE).n);
+}
+static void test_keys() {
+  circle::Keys k;
+  float x, y, x2, y2;
+  place(0, x, y); place(1, x2, y2);
+  k.down(x, y); TEST_ASSERT_EQUAL_INT(0, k.sounding);
+  k.move(x2, y2); TEST_ASSERT_EQUAL_INT(1, k.sounding);  // slid over to the next
+  k.up(); TEST_ASSERT_EQUAL_INT(circle::NONE, k.sounding);
+  k.down(233, 233); TEST_ASSERT_EQUAL_INT(circle::NONE, k.sounding);
+  k.move(x, y); TEST_ASSERT_EQUAL_INT(circle::NONE, k.sounding); k.up();  // began on the button
+  // a finger that trembles on the border does not change the chord
+  k.down(x, y);
+  for (float d : { 14.0f, 16.0f, 17.0f }) k.move(233 + 190 * sinf(d * (float)M_PI / 180), 233 - 190 * cosf(d * (float)M_PI / 180));
+  TEST_ASSERT_EQUAL_INT(0, k.sounding);
+  k.setHold(true); k.up(); TEST_ASSERT_EQUAL_INT(0, k.sounding);  // goes on
+  k.down(x2, y2); k.up(); TEST_ASSERT_EQUAL_INT(1, k.sounding);
+  k.down(x2, y2); k.up(); TEST_ASSERT_EQUAL_INT(circle::NONE, k.sounding);  // touched again: off
+  k.down(x, y); k.up(); k.setHold(false); TEST_ASSERT_EQUAL_INT(circle::NONE, k.sounding);
+}
+static robot::Robot rb;
+static std::vector<float> speak(int chord, float amp, float vol, float low = 1) {  // a buzz of 110 Hz like a voice, no speaker near
+  rb = robot::Robot(); rb.begin(SR); rb.lowpass = low;
+  float m[BL] = {}, sent[BL] = {}, y[BL];
+  while (rb.ear.learning()) rb.run(m, sent, y, vol);
+  for (int b = 0; b < 100; ++b) rb.run(m, sent, y, vol);
+  rb.chord(circle::chord(chord));
+  std::vector<float> out;
+  float ph = 0, a1 = 0, a2 = 0;
+  for (int b = 0; b < 1000; ++b) {
+    for (float& i : m) {
+      ph += 110 / SR; float p = 0;
+      if (ph >= 1) { ph -= 1; p = 1; }
+      const float v = p + 1.93f * a1 - 0.95f * a2; a2 = a1; a1 = v;
+      i = amp * 0.12f * v;
+    }
+    rb.run(m, sent, y, vol);
+    if (b > 200) out.insert(out.end(), y, y + BL);
+  }
+  return out;
+}
+static void test_robot() {
+  const auto x = speak(0, 0.02f, 1);  // C major: G4 C5 E5
+  float in = 0, beside = 0;
+  for (int k : { 67, 72, 76 }) for (int h = 2; h <= 4; ++h) in += tone(x, h * synth::noteHz(k + 0.075f));  // one of the two detuned ones
+  for (int k : { 67, 72, 76 }) for (int h = 2; h <= 4; ++h) beside += tone(x, h * synth::noteHz(k + 0.5f));  // between the keys
+  printf("robot: chord %.4f beside %.4f peak %.3f\n", in, beside, peakOf(x));
+  TEST_ASSERT_TRUE(in > 5 * beside);
+  TEST_ASSERT_TRUE(peakOf(x) > 0.1f);
+  // the low-pass: hardly anything at the bottom, 12 dB per octave above
+  const auto d = speak(0, 0.02f, 1, 0.2f);  // 1 kHz
+  const float f1 = 2 * synth::noteHz(72.075f), f4 = 6 * synth::noteHz(72.075f);
+  const float less = (tone(d, f4) / tone(d, f1)) / (tone(x, f4) / tone(x, f1));
+  printf("robot: low-pass %.1f dB\n", 20 * log10f(less));
+  TEST_ASSERT_TRUE(less < 0.3f && less > 0.05f);
+  TEST_ASSERT_TRUE(peakOf(speak(0, 0.5f, 4)) <= changer::LOUDEST);
+  TEST_ASSERT_TRUE(peakOf(speak(0, 0.0f, 4)) < 1e-4f);       // nobody speaks: silence
+  TEST_ASSERT_TRUE(peakOf(speak(circle::NONE, 0.02f, 4)) < 1e-4f);  // no chord: silence
+}
+
+// ---- the menu
+static int swipe(Swipe& w, float from, float to, int ms, float y = 224) {  // and lets it settle
+  uint32_t t = 1000;
+  w.down(from, y, t);
+  for (int i = 1; i <= ms / 10; ++i) w.move(from + (to - from) * i / (ms / 10), y, t += 10);
+  const int r = w.up(t);
+  for (int i = 0; i < 100; ++i) w.tick(0.03f);
+  TEST_ASSERT_TRUE(w.still() && w.at == w.middle());
+  return r;
+}
+static void test_swipe() {
+  Swipe w;
+  w.cards = 7;
+  TEST_ASSERT_EQUAL_INT(0, swipe(w, 233, 236, 80));                                                    // a tap on the middle one
+  TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, swipe(w, 440, 440, 80)); TEST_ASSERT_EQUAL_INT(1, w.middle());  // on the one beside it
+  TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, swipe(w, 20, 20, 80)); TEST_ASSERT_EQUAL_INT(0, w.middle());
+  TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, swipe(w, 280, 200, 120)); TEST_ASSERT_EQUAL_INT(1, w.middle());  // a short quick one
+  swipe(w, 200, 280, 120); TEST_ASSERT_EQUAL_INT(0, w.middle());
+  swipe(w, 200, 280, 120); TEST_ASSERT_EQUAL_INT(6, w.middle());  // round
+  swipe(w, 280, 200, 120); TEST_ASSERT_EQUAL_INT(0, w.middle());
+  swipe(w, 280, 200, 900); TEST_ASSERT_EQUAL_INT(0, w.middle());  // slowly and not far: back
+  swipe(w, 400, 60, 300); TEST_ASSERT_EQUAL_INT(1, w.middle());   // far and quick: still the next one
+  TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, swipe(w, 233, 233, 80, 420));  // below the cards
+  w.next(); w.next(); for (int i = 0; i < 100; ++i) w.tick(0.03f);
+  TEST_ASSERT_EQUAL_INT(3, w.middle());
+  // a finger that stops the moving row chooses nothing
+  w.next(); w.tick(0.03f);
+  w.down(233, 224, 1); TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, w.up(50));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_pitch_and_formant);
@@ -470,5 +595,9 @@ int main() {
   RUN_TEST(test_pen);
   RUN_TEST(test_idle);
   RUN_TEST(test_talk);
+  RUN_TEST(test_circle);
+  RUN_TEST(test_keys);
+  RUN_TEST(test_robot);
+  RUN_TEST(test_swipe);
   return UNITY_END();
 }

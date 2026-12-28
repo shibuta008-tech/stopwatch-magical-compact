@@ -6,7 +6,7 @@ static changer::Changer c;
 static std::vector<float> h(640);
 // does it ring? moved: the way changes after learning (a hand comes near); bend: the speaker's distortion
 static bool rings(float sh,float vol,bool cancel,float moved,float bend){const int B=64;const float SR=44643;
-c=changer::Changer();c.begin(SR);c.echoOff=!cancel;std::vector<float>sent(2048,0.f);uint32_t r=7;float ph=0,a1=0,a2=0;double af=0,sp=0,vo=0;int na=0;
+c=changer::Changer();c.begin(SR);c.ear.echoOff=!cancel;std::vector<float>sent(2048,0.f);uint32_t r=7;float ph=0,a1=0,a2=0;double af=0,sp=0,vo=0;int na=0;
 std::vector<float>g=h;uint32_t q=3;for(int k=200;k<640;k++){q=q*1664525u+1013904223u;g[k]=h[k]+moved*((int32_t)q/2147483648.f)*.07f*expf(-(k-200)/50.f);}
 for(int b=0;b<4600;b++){float m[B],y[B];const long n=sent.size();bool talk=b>1500&&b<3600&&(b/120)%3;const auto&w=b<1500?h:g;
 for(int i=0;i<B;i++){r=r*1664525u+1013904223u;float e=0;for(int k=190;k<450;k++){float s=sent[n-B+i-k];e+=w[k]*(s-bend*s*fabsf(s));}

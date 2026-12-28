@@ -32,7 +32,13 @@ inline void light() {
   M5.Display.setBrightness(dim ? DIM : full);
 }
 
+// The clock (RX8130) has only a small capacitor of its own and stopped while the device was off (measured 2026-12-28).
+// Bit 5 of HOLD_CFG in the power chip (M5PM1) leaves its 3.3 V on, however the device is switched off; M5Stack's own
+// firmware for the StopWatch does the same. The chip forgets it at power off, so the menu sets it at every start.
+inline bool keepClock() { return M5.In_I2C.bitOn(0x6E, 0x07, 1 << 5, 100000); }
+
 [[noreturn]] inline void off() {
+  keepClock();
   Serial.println("idle: off");
   Serial.flush();
   delay(20);

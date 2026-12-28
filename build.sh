@@ -1,7 +1,7 @@
 #!/bin/bash
-# StopWatch 4 in 1 (voice changer, DJ scratch, tarot, pen factory), with a pinned toolchain of its own (tools/.venv, .pio-core).
+# StopWatch 6 in 1 (voice changer, vocoder, DJ scratch, tarot, astrology, pen factory), with a pinned toolchain of its own (tools/.venv, .pio-core).
 #   ./build.sh build                    compile (warnings in src/ are errors)
-#   ./build.sh test                     host tests of the sound, the knob and the tarot
+#   ./build.sh test                     host tests of the sound, the knob, the tarot and the astrology
 #   ./build.sh preview                  draw the screen on the Mac -> tools/preview/out/*.png (needs SDL2 and ImageMagick or sips)
 #   ./build.sh mac [port]               chip type and MAC only
 #   ./build.sh backup [port]            read the whole flash (16 MB) into backup/
@@ -61,6 +61,15 @@ check_device() {
   macs allowed_mac.txt | grep -qxF "$MAC" || { echo "REFUSING: not the device in allowed_mac.txt"; exit 1; }
 }
 
+# PlatformIO compares with the whole flash: a firmware too big for its partition would be written, and not start
+fits() {
+  local have room
+  have=$(stat -f %z .pio/build/stopwatch/firmware.bin)
+  room=$(($(sed -n 's/^app0,.*,  *\(0x[0-9A-Fa-f]*\) *$/\1/p' partitions.csv)))
+  echo "firmware: $have of $room bytes, $((room - have)) left"
+  [ "$room" -gt 0 ] && [ "$have" -le "$room" ] || { echo "REFUSING: the firmware does not fit into its partition"; exit 1; }
+}
+
 backup_of() { echo "backup/flash-$(echo "$1" | tr -d :)"; }
 
 cmd=${1:-build}
@@ -73,7 +82,8 @@ case "$cmd" in
     status=${PIPESTATUS[0]}
     set -e
     echo "warnings: $(grep -c 'warning:' .pio/build.log || true) (full log: .pio/build.log)"
-    exit "$status" ;;
+    [ "$status" -eq 0 ] || exit "$status"
+    fits ;;
   test) ensure_pio; "$PIO" test -e native ;;
   preview) tools/preview/run.sh ;;
   mac) ensure_pio; read_mac "${2:-$(find_port)}" ;;
@@ -92,6 +102,8 @@ case "$cmd" in
     port=${2:-$(find_port)}
     check_device "$port"
     ls "$(backup_of "$MAC")"-*.bin >/dev/null 2>&1 || { echo "REFUSING: no backup of this device yet (./build.sh backup)"; exit 1; }
+    "$PIO" run -e stopwatch
+    fits
     "$PIO" run -e stopwatch -t upload --upload-port "$port" ;;
   restore)
     ensure_pio

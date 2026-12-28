@@ -1,4 +1,4 @@
-// M5Stack StopWatch: a menu of four apps and a setting, shown at every start.
+// M5Stack StopWatch: a menu of six apps and a setting, shown at every start.
 #include <M5Unified.h>
 #include <Preferences.h>
 #include <bootloader_random.h>
@@ -8,10 +8,13 @@
 #include "idle.h"
 #include "intro/intro_face.h"
 #include "menu_face.h"
+#include "menu_swipe.h"
 #include "unit_mic.h"
 
 extern const uint8_t INTRO[] asm("_binary_assets_intro_pcm_start");
 extern const uint8_t INTRO_END[] asm("_binary_assets_intro_pcm_end");
+
+static_assert(menuface::STRIP_Y + menuface::CARD_Y == Swipe::CARD_MIDDLE && menuface::CARD_H == 2 * Swipe::CARD_HALF, "the cards");
 
 namespace {
 
@@ -21,8 +24,11 @@ RTC_NOINIT_ATTR Order s_order;
 constexpr uint32_t MAGIC = 0x5A17C0DE;
 
 app::Id s_app = app::MENU;
-M5Canvas s_c(&M5.Display);
-int s_cur = 0;
+M5Canvas s_c(&M5.Display), s_strip(&M5.Display);
+menuface::Cards s_cards;
+Swipe s_row;
+M5Canvas s_band[2] = { M5Canvas(&M5.Display), M5Canvas(&M5.Display) };  // of the cards while they move; intro() needs the memory
+int s_dots = -1;                                                         // the card the dots show
 
 bool s_ringing = false;  // the opening's sound goes on a little over the menu
 
@@ -70,6 +76,7 @@ void helperTask(void* p) {
 
 // The compact opens, in one of its ways, each with its sound. A touch or a button skips it
 void intro(int kind, bool sound = true) {
+  for (M5Canvas& b : s_band) b.deleteSprite();
   s_ringing = sound && loud();
   // Bands in the fast memory, two at a time, one by each core: a whole picture in the PSRAM came to 14 a second only
   constexpr int H = 60;
@@ -142,8 +149,37 @@ int anyIntro() {
 }
 
 void draw() {
-  menuface::draw(s_c, s_cur);
+  menuface::draw(s_c);
+  menuface::strip(s_strip, s_cards, s_row.at, Swipe::PITCH);
+  s_strip.pushSprite(&s_c, 0, menuface::STRIP_Y);
   s_c.pushSprite(0, 0);
+  s_dots = (int)lroundf(s_row.at);
+}
+void drawRow() {
+  // Bands in the fast memory, one drawn while the other goes to the screen (as in intro())
+  constexpr int H = 32, CARDS = menuface::CARD_Y - menuface::CARD_H / 2;
+  for (M5Canvas& b : s_band) if (!b.getBuffer()) {
+    b.setColorDepth(16);
+    b.setPsram(false);
+    if (!b.createSprite(menuface::SIZE, H)) return;
+  }
+  const int mid = (int)lroundf(s_row.at);
+  int k = 0;
+  M5.Display.startWrite();
+  for (int top = CARDS; top < CARDS + menuface::CARD_H; top += H, k ^= 1) {
+    menuface::strip(s_band[k], s_cards, s_row.at, Swipe::PITCH, top);
+    M5.Display.waitDMA();
+    M5.Display.pushImageDMA(0, menuface::STRIP_Y + top, menuface::SIZE, H, (const lgfx::swap565_t*)s_band[k].getBuffer());
+  }
+  M5.Display.waitDMA();
+  if (mid != s_dots) {
+    s_dots = mid;
+    constexpr int TOP = menuface::STRIP_H - H;
+    menuface::strip(s_band[0], s_cards, s_row.at, Swipe::PITCH, TOP);
+    M5.Display.pushImageDMA(0, menuface::STRIP_Y + TOP, menuface::SIZE, H, (const lgfx::swap565_t*)s_band[0].getBuffer());
+    M5.Display.waitDMA();
+  }
+  M5.Display.endWrite();
 }
 
 // The settings screen, in the menu itself
@@ -206,8 +242,10 @@ void settingsLoop() {
 
 void choose(int i) {
   quiet();
-  s_cur = i;
+  s_row.set(i);
   draw();
+  menuface::card(s_c, i, menuface::SIZE / 2, menuface::STRIP_Y + menuface::CARD_Y, true);
+  s_c.pushSprite(0, 0);
   Preferences p;
   p.begin("menu");
   if (p.getInt("last", 0) != i) p.putInt("last", i);
@@ -231,11 +269,13 @@ void menuSetup(bool back) {
   c.internal_mic = false;
   c.internal_imu = false;
   M5.begin(c);
+  if (!idle::keepClock()) Serial.println("the clock will stop at power off");
   Serial.setTxTimeoutMs(5);
   Preferences p;
   p.begin("menu");
   const int last = p.getInt("last", 0);
-  s_cur = last >= 0 && last < menuface::ROWS ? last : 0;
+  s_row.cards = menuface::ROWS;
+  s_row.set(last >= 0 && last < menuface::ROWS ? last : 0);
   s_volume = s_saved = std::max(0, std::min(10, (int)p.getInt("volume", 6)));
   p.end();
   if (!opening) {  // the scratch app may have crashed with its motor running: off
@@ -246,9 +286,12 @@ void menuSetup(bool back) {
   s_c.setColorDepth(16);
   s_c.setPsram(true);
   if (!s_c.createSprite(menuface::SIZE, menuface::SIZE)) Serial.println("menu: no memory");
-  else if (opening) intro(anyIntro());
+  s_strip.setColorDepth(16);
+  s_strip.setPsram(true);
+  if (!s_strip.createSprite(menuface::SIZE, menuface::STRIP_H) || !s_cards.begin()) Serial.println("menu: no memory for the cards");
+  if (opening) intro(anyIntro());
   draw();
-  Serial.println("menu: 1 voice | 2 scratch | 3 tarot | 4 pens | 5 settings");
+  Serial.println("menu: 1 voice | 2 vocoder | 3 scratch | 4 tarot | 5 astrology | 6 pens | 7 settings");
 }
 
 // A try of the Unit Mic without the USB cable: it may bring in noise. What is recorded stays in the PSRAM till the next start
@@ -306,15 +349,34 @@ void menuLoop() {
   if (waking) { delay(8); return; }
   if (s_set) { settingsLoop(); delay(8); return; }
   const auto t = M5.Touch.getDetail();
-  if (t.wasClicked()) {
-    const int i = menuface::rowAt(t.x, t.y);
-    if (i >= 0) choose(i);
+  const uint32_t now = millis();
+  static bool down = false;
+  static uint32_t ticked = 0, frames = 0, moving = 0;
+  const bool d = M5.Touch.getCount() > 0 && t.isPressed();
+  int tapped = Swipe::NOTHING;
+  if (d && !down) s_row.down(t.x, t.y, now);
+  else if (d) s_row.move(t.x, t.y, now);
+  else if (down) tapped = s_row.up(now);
+  down = d;
+  if (M5.BtnA.wasPressed()) s_row.next();
+  static float shown = s_row.at;
+  const float sec = std::min(50u, (unsigned)(now - ticked)) / 1000.0f;
+  ticked = now;
+  s_row.tick(sec);
+  if (s_row.at != shown) {
+    if (!frames++) moving = now;
+    shown = s_row.at;
+    drawRow();
+  } else if (frames && s_row.still()) {
+    Serial.printf("menu: card %d, %lu pictures in %lu ms\n", s_row.middle() + 1, (unsigned long)frames, (unsigned long)(now - moving));
+    frames = 0;
   }
-  if (M5.BtnA.wasPressed()) { s_cur = (s_cur + 1) % menuface::ROWS; draw(); }
-  if (M5.BtnB.wasClicked()) choose(s_cur);  // on letting go: the app does not find it pressed
+  if (tapped >= 0) return choose(tapped);
+  if (M5.BtnB.wasClicked()) return choose(s_row.middle());  // on letting go: the app does not find it pressed
   const int k = Serial.available() ? Serial.read() : 0;
   if (k >= '1' && k < '1' + menuface::ROWS) choose(k - '1');
   if (k >= 'a' && k < 'a' + introface::KINDS) { intro(k - 'a'); draw(); }
+  if (k == '>' || k == '<') s_row.next(k == '>' ? 1 : -1);
   if (k == 'u') unplugged();
   if (k == 'o') idle::g_watch.skip();
   if (k == 'i') {  // what answers at the Grove port (nothing is written to it)
@@ -351,8 +413,10 @@ void setup() {
   s_order.magic = 0;
   switch (s_app) {
     case app::VOICE: voiceapp::setup(); break;
+    case app::VOCODER: vocoderapp::setup(); break;
     case app::SCRATCH: scratch::setup(); break;
     case app::TAROT: tarotapp::setup(); break;
+    case app::ASTRO: astroapp::setup(); break;
     case app::PEN: penapp::setup(); break;
     default: menuSetup(ordered);
   }
@@ -360,7 +424,9 @@ void setup() {
 
 void loop() {
   switch (s_app) {
-    case app::VOICE: vTaskDelete(nullptr); break;  // it has tasks of its own
+    case app::VOICE:
+    case app::VOCODER:
+    case app::ASTRO: vTaskDelete(nullptr); break;  // they have tasks of their own
     case app::SCRATCH: scratch::loop(); break;
     case app::TAROT: tarotapp::loop(); break;
     case app::PEN: penapp::loop(); break;

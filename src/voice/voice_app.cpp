@@ -95,7 +95,7 @@ void frame() {
   static bool first = true;
   s_face.shift = s_knob.value();
   s_face.level = audio::voice.open() ? audio::voice.level() : 0;
-  s_face.getReady = audio::voice.learning();
+  s_face.getReady = audio::voice.ear.learning();
   const auto step = [](float l) { return (int)(24 * sqrtf(l > 1 ? 1 : l)); };
   if (!first && last.shift == s_face.shift && step(last.level) == step(s_face.level) && last.getReady == s_face.getReady &&
       last.volume == s_face.volume && last.volumeLit == s_face.volumeLit && last.error == s_face.error) return;
@@ -110,7 +110,7 @@ void stat() {
   Serial.printf("room=%.3f quiet for %lu s | ", s_talk.room, (unsigned long)((millis() - idle::g_watch.use) / 1000));
   Serial.printf("blocks=%lu under=%lu over=%lu work=%.0f/%.0fus of %.0f | mic=%.4f voice=%.3f open=%d out=%.3f echo=%.1fdB sung=%.1f | shift=%+.1f volume=%d\n",
                 (unsigned long)a.blocks, (unsigned long)a.underruns, (unsigned long)a.overruns, a.avgUs, a.maxUs, 1e6f * audio::BLOCK / audio::RATE,
-                a.in, audio::voice.level(), (int)audio::voice.open(), a.out, audio::voice.reduction(), audio::voice.sung(), s_knob.value(), s_volume);
+                a.in, audio::voice.level(), (int)audio::voice.open(), a.out, audio::voice.ear.reduction(), audio::voice.sung(), s_knob.value(), s_volume);
 }
 
 void hex(const uint16_t* px, int n, bool swap) {
@@ -146,8 +146,8 @@ void command(const char* s) {
   else if (sscanf(s, "bright %f", &f) == 1) audio::voice.bright = f;
   else if (sscanf(s, "hz %f", &f) == 1) audio::testHz = f;
   else if (sscanf(s, "probe %f", &f) == 1) audio::probe(f);
-  else if (sscanf(s, "aec %d", &a) == 1) audio::voice.echoOff = !a;
-  else if (!strcmp(s, "learn")) audio::voice.learn();
+  else if (sscanf(s, "aec %d", &a) == 1) audio::voice.ear.echoOff = !a;
+  else if (!strcmp(s, "learn")) audio::voice.ear.learn();
   else if (sscanf(s, "cw %x %x", &r, &v) == 2) Serial.printf("codec write %s\n", codec::write((uint8_t)r, (uint8_t)v) ? "ok" : "not taken");
   else if (sscanf(s, "cr %x", &r) == 1) Serial.printf("codec %02x = %02x\n", r, codec::read((uint8_t)r));
   else if (!strcmp(s, "shot")) {

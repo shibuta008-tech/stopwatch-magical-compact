@@ -35,6 +35,63 @@ AUDIO_INLINE float raise(float shift, float dB) {
   return (shift < 0 ? dB : 0.5f * dB) * (a <= 0 ? 0.0f : a >= 1 ? 1.0f : a);
 }
 
+// Below 350 Hz this speaker gives hardly any sound, but distortion: two high-passes (Butterworth, fourth order)
+struct Speaker {
+  void begin(float sr) { *this = Speaker(); w_ = 2 * (float)M_PI * 350 / sr; }
+  AUDIO_INLINE void run(float* x) {
+    static constexpr float Q[2] = { 0.5412f, 1.3066f };
+    const float g = w_ * 0.5f * (1 + w_ * w_ / 12);
+    for (int s = 0; s < 2; ++s) {
+      const float k = 1 / Q[s], h = 1 / (1 + g * (g + k));
+      float a = z_[2 * s], b = z_[2 * s + 1];
+      for (int i = 0; i < BLOCK; ++i) {
+        const float hp = (x[i] - (g + k) * a - b) * h, bp = g * hp + a, lp = g * bp + b;
+        a = g * hp + bp;
+        b = g * bp + lp;
+        x[i] = hp;
+      }
+      z_[2 * s] = fabsf(a) < 1e-15f ? 0 : a;
+      z_[2 * s + 1] = fabsf(b) < 1e-15f ? 0 : b;
+    }
+  }
+
+ private:
+  float w_ = 0, z_[4] = {};
+};
+
+// The microphone without the speaker's sound in it
+struct Ear {
+  static constexpr float SCALE = 8.0f;  // of what it gives
+  volatile bool echoOff = false;
+
+  void begin(float sr) { sr_ = sr; aec_.begin(); learn(); }
+  // Says nothing for a moment (the microphone warms up), then hisses softly: so the canceller knows the way from the
+  // speaker to the microphone before the first word
+  void learn() { left_ = (int)(sr_ * (WARM + HISS) / BLOCK); }
+  bool learning() const { return left_ > 0; }
+  float reduction() const { return aec_.reduction(); }  // dB of echo taken off
+
+  // false: still learning, and out is the block for the speaker
+  AUDIO_INLINE bool run(const float* mic, const float* sent, float* x, float* out, Speaker& speaker) {
+    for (int i = 0; i < BLOCK; ++i) x[i] = mic[i] * SCALE;
+    if (echoOff) aec_.reset();
+    else aec_.run(sent, x);
+    if (left_ <= 0) return true;
+    left_ = left_ - 1;
+    const bool hiss = left_ < (int)(sr_ * HISS / BLOCK);
+    for (int i = 0; i < BLOCK; ++i) { r_ = r_ * 1664525u + 1013904223u; out[i] = hiss ? (int32_t)r_ * (HISS_LEVEL / 2147483648.0f) : 0.0f; }
+    speaker.run(out);
+    return false;
+  }
+
+ private:
+  static constexpr float WARM = 1.3f, HISS = 0.8f, HISS_LEVEL = 0.05f;
+  aec::Canceller aec_;
+  float sr_ = 44100;
+  volatile int left_ = 0;
+  uint32_t r_ = 1;
+};
+
 struct Changer {
   // Tuned by ear and by serial command
   volatile float gain = 8.0f;    // microphone
@@ -42,42 +99,29 @@ struct Changer {
   volatile float softer = 12;    // dB at a shift of 0
   volatile float lift = 12;      // dB a soft voice is raised at most (see raise())
   volatile float bright = 1.2f;  // dB per semitone down, above 1 kHz
-  volatile bool echoOff = false;
+  Ear ear;
 
   void begin(float sr) {
     sr_ = sr;
     shifter_.begin(sr);
-    aec_.begin();
+    speaker_.begin(sr);
     dcK_ = 1.0f - expf(-2 * (float)M_PI * 70.0f / sr);
     fall_ = expf(-BLOCK / (sr * 0.08f));
     slow_ = expf(-BLOCK / (sr * 0.25f));
     lowK_ = 1.0f - expf(-2 * (float)M_PI * 1000.0f / sr);
-    learn();
+    ear.begin(sr);
   }
-  // Says nothing for a moment (the microphone warms up), then hisses softly: so the canceller knows the way from the
-  // speaker to the microphone before the first word
-  void learn() { left_ = (int)(sr_ * (WARM + HISS) / BLOCK); }
-  bool learning() const { return left_ > 0; }
 
   // mic, sent, out: -1..1, BLOCK samples. sent: the block given to the speaker last. shift: semitones. volume: 0..1
   AUDIO_INLINE void run(const float* mic, const float* sent, float* out, float shift, float volume) {
     float x[BLOCK], y[BLOCK];
-    for (int i = 0; i < BLOCK; ++i) x[i] = mic[i] * SCALE;
-    if (echoOff) aec_.reset();
-    else aec_.run(sent, x);
-
-    if (left_ > 0) {
-      left_ = left_ - 1;
-      const bool hiss = left_ < (int)(sr_ * HISS / BLOCK);
-      for (float& i : y) { r_ = r_ * 1664525u + 1013904223u; i = hiss ? (int32_t)r_ * (HISS_LEVEL / 2147483648.0f) : 0.0f; }
-      speaker(y);
-      memcpy(out, y, sizeof(y));
+    if (!ear.run(mic, sent, x, out, speaker_)) {
       vol_ = level_ = 0;
       return;
     }
 
     float peak = 0;
-    const float g = gain / SCALE;
+    const float g = gain / Ear::SCALE;
     for (float& i : x) {
       i *= g;
       dc_ += (i - dc_) * dcK_;
@@ -95,7 +139,7 @@ struct Changer {
     // The speaker gives little below 1 kHz, and that is where a lowered voice goes: what is above is raised instead
     const float s1 = shift_ < 0 ? powf(10.0f, -shift_ * bright / 20) - 1 : 0.0f, ds = (s1 - shelf_) / BLOCK;
     for (float& i : y) { shelf_ += ds; low_ += (i - low_) * lowK_; i += (i - low_) * shelf_; }
-    speaker(y);
+    speaker_.run(y);
 
     // Soft words are raised, loud ones held below the speaker's limit: at once down, slowly up
     const float o1 = open_ ? 1.0f : 0.96f * way_, v1 = vol_ + (volume * nearZero(shift_, softer) - vol_) * 0.05f;
@@ -113,37 +157,14 @@ struct Changer {
 
   float level() const { return level_; }  // of the voice, after the gain
   bool open() const { return open_; }
-  float reduction() const { return aec_.reduction(); }  // dB of echo taken off
   float sung() const { return shifter_.sung(); }
 
  private:
-  static constexpr float WARM = 1.3f, HISS = 0.8f, HISS_LEVEL = 0.05f, SCALE = 8.0f;
-
-  // Below 350 Hz this speaker gives hardly any sound, but distortion: two high-passes (Butterworth, fourth order)
-  AUDIO_INLINE void speaker(float* x) {
-    static constexpr float Q[2] = { 0.5412f, 1.3066f };
-    const float w = 2 * (float)M_PI * 350 / sr_, g = w * 0.5f * (1 + w * w / 12);
-    for (int s = 0; s < 2; ++s) {
-      const float k = 1 / Q[s], h = 1 / (1 + g * (g + k));
-      float a = z_[2 * s], b = z_[2 * s + 1];
-      for (int i = 0; i < BLOCK; ++i) {
-        const float hp = (x[i] - (g + k) * a - b) * h, bp = g * hp + a, lp = g * bp + b;
-        a = g * hp + bp;
-        b = g * bp + lp;
-        x[i] = hp;
-      }
-      z_[2 * s] = fabsf(a) < 1e-15f ? 0 : a;
-      z_[2 * s + 1] = fabsf(b) < 1e-15f ? 0 : b;
-    }
-  }
-
-  aec::Canceller aec_;
+  Speaker speaker_;
   pitch::Shifter shifter_;
-  float sr_ = 44100, dcK_ = 0, dc_ = 0, fall_ = 0, level_ = 0, way_ = 0, vol_ = 0, shift_ = 0, z_[4] = {};
+  float sr_ = 44100, dcK_ = 0, dc_ = 0, fall_ = 0, level_ = 0, way_ = 0, vol_ = 0, shift_ = 0;
   float shelf_ = 0, low_ = 0, lowK_ = 0, loud_ = 0, slow_ = 0, lift_ = 1;
   bool open_ = false;
-  volatile int left_ = 0;
-  uint32_t r_ = 1;
 };
 
 }  // namespace changer

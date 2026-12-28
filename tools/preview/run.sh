@@ -13,7 +13,7 @@ while read -r f; do
   [ "$o" -nt "$f" ] && continue
   case "$f" in *.c) cc_ clang -c "$f" -o "$o" ;; *) cc_ clang++ -std=c++17 -c "$f" -o "$o" ;; esac
 done < <(find "$G" \( -name '*.c' -o -name '*.cpp' \) | sort)
-cc_ clang++ -std=c++17 main.cpp "${objs[@]}" $(sdl2-config --libs) -o out/preview
+cc_ clang++ -std=c++17 -I../../lib/astro -I../../lib/reading main.cpp astro.cpp ../../src/astro/{horo,ui_common,screen_*}.cpp ../../lib/{astro,reading}/*.cpp "${objs[@]}" $(sdl2-config --libs) -o out/preview
 out/preview out
 for f in out/*.ppm; do sips -s format png "$f" --out "${f%.ppm}.png" >/dev/null 2>&1 || magick "$f" "${f%.ppm}.png"; rm "$f"; done
 ls out/*.png

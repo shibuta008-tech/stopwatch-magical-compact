@@ -11,6 +11,8 @@ static constexpr int BLOCK = changer::BLOCK;
 static constexpr int DMA_BLOCKS = 4;  // the output waits 3 blocks behind the input's one (aec::Canceller::WAIT)
 
 extern changer::Changer voice;
+// Set before begin(): this runs in its place (the vocoder). It has to be in the internal RAM
+extern void (*instead)(const float* mic, const float* sent, float* out, float volume);
 extern volatile float shift, volume;  // semitones; 0..1
 extern volatile bool mute;            // while the converter is set up
 extern volatile float testHz;         // test: a tone instead of the microphone, 0 = off
@@ -19,7 +21,7 @@ void probe(float level);               // test: 2 s of noise like a voice's spec
 
 bool begin();
 
-struct Stats { uint32_t blocks, underruns, overruns; float avgUs, maxUs, in, out; };
+struct Stats { uint32_t blocks, underruns, overruns; float avgUs, maxUs, in, out; uint32_t stack; };  // stack: never used, bytes
 Stats takeStats();  // since the last call
 
 // Test: microphone (left) and what was sent to the speaker (right)

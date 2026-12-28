@@ -1,6 +1,8 @@
 // The screen's pictures, drawn on the Mac with the device's own drawing code
 #include "../../src/intro/intro_face.h"
 #include "../../src/menu_face.h"
+#include "../../src/menu_swipe.h"
+#include "../../src/vocoder/vocoder_face.h"
 #include "../../src/pen/pen_face.h"
 #include "../../src/scratch/disc_face.h"
 #include "../../src/tarot/tarot_face.h"
@@ -8,8 +10,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <string>
+
+void astroPictures(M5Canvas& c, const std::function<void(const std::string&)>& save);  // astro.cpp
 
 static bool save(M5Canvas& c, const std::string& name) {
   FILE* f = fopen((name + ".ppm").c_str(), "wb");
@@ -41,6 +46,16 @@ static int missing(const lgfx::IFont& font, const char* s) {
   return n;
 }
 
+static void menu(M5Canvas& c, float at) {
+  static menuface::Cards cards;
+  static M5Canvas strip;
+  static const bool ok = (strip.setColorDepth(16), strip.createSprite(menuface::SIZE, menuface::STRIP_H)) && cards.begin();
+  if (!ok) exit(1);
+  menuface::draw(c);
+  menuface::strip(strip, cards, at, Swipe::PITCH);
+  strip.pushSprite(&c, 0, menuface::STRIP_Y);
+}
+
 int main(int n_, char** v) {
   const std::string out = std::string(v[1]) + "/";
   M5Canvas c;
@@ -56,7 +71,7 @@ int main(int n_, char** v) {
         introface::Band b = { band, y, 60 };
         introface::draw(b, t, atoi(v[2]));
         band.pushSprite(&c, 0, y);
-      } else menuface::draw(c, 0);
+      } else menu(c, 0);
       for (int y = 0; y < face::SIZE; ++y) for (int x = 0; x < face::SIZE; ++x) {
         const auto p = c.readPixelRGB(x, y);
         const int dx = 2 * x - face::SIZE + 1, dy = 2 * y - face::SIZE + 1;
@@ -78,11 +93,25 @@ int main(int n_, char** v) {
   all[6].s.error = "音声エラー";
   for (auto& a : all) { face::draw(c, a.s); if (!save(c, out + a.name)) return 1; }
 
-  menuface::draw(c, 0);
+  menu(c, 0);
   save(c, out + "menu");
   menuface::settings(c, 6); save(c, out + "settings");
   menuface::settings(c, 0); save(c, out + "settings_off");
-  menuface::draw(c, 4);
+  menu(c, 1);
+  save(c, out + "menu_vocoder");
+  {
+    vocoderface::State v;
+    vocoderface::draw(c, v); save(c, out + "vocoder");
+    v.sounding = 0; v.level = 0.4f; vocoderface::draw(c, v); save(c, out + "vocoder_chord");
+    v.sounding = 17; v.hold = true; vocoderface::draw(c, v); save(c, out + "vocoder_hold");
+    v.getReady = true; v.sounding = -1; vocoderface::draw(c, v); save(c, out + "vocoder_ready");
+    vocoderface::settings(c, v); save(c, out + "vocoder_settings");
+  }
+  menu(c, 4);
+  save(c, out + "menu_astro");
+  for (int i = 2; i < 6; ++i) { menu(c, i); save(c, out + "menu_" + std::to_string(i)); }
+  menu(c, 1.4f); save(c, out + "menu_moving");
+  menu(c, menuface::ROWS - 1);
   save(c, out + "menu_last");
 
   uint8_t peaks[discface::RING];
@@ -104,6 +133,8 @@ int main(int n_, char** v) {
   penface::slip(c, 123, 754, 4567, 7308); save(c, out + "pen_slip");
   if (missing(fonts::lgfxJapanGothicP_28, "¥本向きが逆です労働明細書差引支給額") + missing(fonts::lgfxJapanGothicP_24, "裏返すタッチ閉じる黄終わる青次へ工場組立") +
       missing(fonts::lgfxJapanGothicP_20, "×¥社会保障費税金総支給額これまで本分秒")) return 1;
+
+  astroPictures(c, [&](const std::string& name) { save(c, out + name); });
 
   using namespace tarot;
   std::ifstream f("../../assets/tarot.bin", std::ios::binary);

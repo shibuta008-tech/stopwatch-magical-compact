@@ -11,6 +11,7 @@
 namespace audio {
 
 changer::Changer voice;
+void (*instead)(const float*, const float*, float*, float) = nullptr;
 volatile float shift = 0, volume = 0, testHz = 0;
 volatile bool mute = true;
 
@@ -22,6 +23,7 @@ volatile float s_in = 0, s_out = 0;
 int16_t* volatile s_cap = nullptr;
 volatile int s_capLeft = 0, s_probeLeft = 0;
 volatile float s_probe = 0;
+TaskHandle_t s_task = nullptr;
 
 bool IRAM_ATTR onUnder(i2s_chan_handle_t, i2s_event_data_t*, void*) { ++s_under; return false; }
 bool IRAM_ATTR onOver(i2s_chan_handle_t, i2s_event_data_t*, void*) { ++s_over; return false; }
@@ -68,6 +70,8 @@ void AUDIO_HOT process(const int16_t* in, int16_t* out) {
   }
   if (mute) {
     memset(y, 0, sizeof(y));
+  } else if (instead) {
+    instead(mic, sent, y, volume);
   } else {
     voice.run(mic, sent, y, shift, volume);
   }
@@ -125,11 +129,12 @@ void probe(float level) {
 bool begin() {
   voice.begin(RATE);
   if (!open()) return false;
-  return xTaskCreatePinnedToCore(task, "audio", 6144, nullptr, 20, nullptr, 1) == pdPASS;
+  return xTaskCreatePinnedToCore(task, "audio", 10240, nullptr, 20, &s_task, 1) == pdPASS;
 }
 
 Stats takeStats() {
   Stats s = {};
+  s.stack = s_task ? uxTaskGetStackHighWaterMark(s_task) : 0;
   s.blocks = s_blocks.exchange(0);
   s.underruns = s_under.exchange(0);
   s.overruns = s_over.exchange(0);

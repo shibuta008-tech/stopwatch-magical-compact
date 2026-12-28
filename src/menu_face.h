@@ -10,15 +10,10 @@
 
 namespace menuface {
 
-static constexpr int SIZE = 466, ROWS = 5;
-static constexpr int ROW_W = 348, ROW_H = 60, ROW_GAP = 7;
-
-inline int rowY(int i) { return 93 + i * (ROW_H + ROW_GAP); }  // its middle
-inline int rowAt(int x, int y) {
-  if (x < (SIZE - ROW_W) / 2 || x > (SIZE + ROW_W) / 2) return -1;
-  for (int i = 0; i < ROWS; ++i) if (abs(y - rowY(i)) <= (ROW_H + ROW_GAP) / 2) return i;
-  return -1;
-}
+static constexpr int SIZE = 466, ROWS = 7;
+static constexpr int CARD_W = 238, CARD_H = 256;             // one app
+static constexpr int STRIP_Y = 88, STRIP_H = 304, CARD_Y = 136;  // the part that moves; the cards' middle in it
+static constexpr int DOTS_Y = 287;                           // in it as well
 
 // the colours of the compact case the watch sits in: its body, its cream disc, its gold frame and stars, its heart jewel
 constexpr uint16_t rgb(uint32_t v) { return (uint16_t)((v >> 8 & 0xF800) | (v >> 5 & 0x07E0) | (v >> 3 & 0x1F)); }
@@ -35,50 +30,102 @@ inline void background(M5Canvas& c) {
   marks::heart(c, SIZE / 2, 37, 18, jewel);
 }
 
-inline void draw(M5Canvas& c, int cur) {
-  static constexpr const char* NAME[ROWS] = { "プリンセスボイス", "プリンセスDJ", "プリンセス占い", "プリンセスギグワーク", "プリンセス設定" };
+// What an app is, in one colour: k times the size it had in the list
+inline void icon(LovyanGFX& c, int i, int x, int y, float k, uint16_t t, uint16_t back) {
+  const auto n = [&](float v) { return (int)lroundf(v * k); };
+  if (i == 0) {
+    static constexpr int H[5] = { 6, 13, 19, 10, 6 };
+    for (int q = 0; q < 5; ++q) c.fillSmoothRoundRect(x + n(-20 + q * 9), y - n(H[q]), n(5), n(2 * H[q]), n(2), t);
+  } else if (i == 1) {  // the circle of chords
+    for (int q = 0; q < 12; ++q) {
+      const float a = q * (float)M_PI / 6;
+      c.fillSmoothCircle(x + n(16 * sinf(a)), y - n(16 * cosf(a)), n(3.4f), q % 2 ? gold : t);
+    }
+    c.fillSmoothCircle(x, y, n(7), t);
+  } else if (i == 2) {
+    c.fillSmoothCircle(x, y, n(19), t);
+    c.fillSmoothCircle(x, y, n(15), back);
+    c.fillSmoothCircle(x, y, n(7), t);
+    c.fillSmoothCircle(x, y, n(2), back);
+  } else if (i == 3) {
+    c.fillSmoothRoundRect(x - n(13), y - n(20), n(26), n(40), n(5), t);
+    c.fillSmoothRoundRect(x - n(10.5f), y - n(17.5f), n(21), n(35), n(3), back);
+    for (int q = 0; q < 8; ++q) {
+      const float a = q * (float)M_PI / 4, b = a + (float)M_PI / 4, r = q % 2 ? 4 : 11, r2 = q % 2 ? 11 : 4;
+      c.fillTriangle(x + n(r * cosf(a)), y + n(r * sinf(a)), x + n(r2 * cosf(b)), y + n(r2 * sinf(b)), x, y, t);
+    }
+  } else if (i == 4) {  // a ringed planet
+    c.fillSmoothCircle(x, y, n(13), t);
+    for (float q = -1.2f; q <= 1.2f; q += 0.5f / k) c.drawEllipse(x, y, n(22 + q / 2), n(6 + q), t);
+    c.fillRect(x - n(12), y - n(7), n(24), n(5), t);
+    c.fillSmoothCircle(x + n(15), y - n(14), n(3), t);
+  } else if (i == 5) {
+    c.fillTriangle(x, y - n(20), x - n(6), y - n(8), x + n(6), y - n(8), t);
+    c.fillRect(x - n(6), y - n(5), 2 * n(6) + 1, n(19), t);
+    c.fillRect(x - n(6), y + n(16), 2 * n(6) + 1, n(4), t);
+  } else {
+    for (int q = 0; q < 8; ++q) {
+      const float a = q * (float)M_PI / 4;
+      c.drawWideLine(x, y, x + n(16 * cosf(a)), y + n(16 * sinf(a)), 4 * k, t);
+    }
+    c.fillSmoothCircle(x, y, n(14), t);
+    c.fillSmoothCircle(x, y, n(6), back);
+  }
+}
+
+// x, y: its middle. lit: it was chosen
+inline void card(LovyanGFX& c, int i, int x, int y, bool lit = false) {
+  static constexpr const char* NAME[ROWS] = { "ボイス", "ボコーダー", "DJ", "占い", "占星術", "ギグワーク", "設定" };
+  const uint16_t back = lit ? jewel : cream;
+  c.fillSmoothRoundRect(x - CARD_W / 2, y - CARD_H / 2, CARD_W, CARD_H, 34, gold);
+  c.fillSmoothRoundRect(x - CARD_W / 2 + 5, y - CARD_H / 2 + 5, CARD_W - 10, CARD_H - 10, 29, back);
+  icon(c, i, x, y - 42, 2.9f, lit ? cream : i % 2 ? deep : jewel, back);
+  c.setTextDatum(middle_center);
+  c.setTextColor(lit ? (uint16_t)TFT_WHITE : ink);
+  c.setFont(&fonts::lgfxJapanGothicP_24);
+  c.drawString("プリンセス", x, y + 50);
+  c.setFont(&fonts::lgfxJapanGothicP_32);
+  c.drawString(NAME[i], x, y + 88);
+}
+
+// The cards are drawn once and then only moved
+struct Cards {
+  M5Canvas one[ROWS];
+  bool begin() {
+    for (int i = 0; i < ROWS; ++i) {
+      one[i].setColorDepth(16);
+      one[i].setPsram(true);
+      if (!one[i].createSprite(CARD_W, CARD_H)) return false;
+      one[i].fillScreen(pink);
+      card(one[i], i, CARD_W / 2, CARD_H / 2);
+    }
+    return true;
+  }
+};
+
+// The part that moves, or a band of it: s is SIZE wide, its first line is line top of the strip. at: the card in the
+// middle (Swipe)
+inline void strip(M5Canvas& s, Cards& cards, float at, float pitch, int top = 0) {
+  s.fillScreen(pink);
+  const int mid = (int)lroundf(at);
+  for (int k = mid - 1; k <= mid + 1; ++k) {
+    const int i = (k % ROWS + ROWS) % ROWS;
+    cards.one[i].pushSprite(&s, SIZE / 2 + (int)lroundf((k - at) * pitch) - CARD_W / 2, CARD_Y - CARD_H / 2 - top);
+  }
+  if (top + s.height() <= DOTS_Y - 10) return;
+  for (int i = 0; i < ROWS; ++i) {
+    const int x = SIZE / 2 + (2 * i - ROWS + 1) * 11;
+    if (i == (mid % ROWS + ROWS) % ROWS) marks::heart(s, x, DOTS_Y - top, 9, jewel);
+    else s.fillSmoothCircle(x, DOTS_Y - top, 4, cream);
+  }
+}
+
+// What stands still
+inline void draw(M5Canvas& c) {
   background(c);
   c.setFont(&fonts::lgfxJapanGothicP_24);
-  for (int i = 0; i < ROWS; ++i) {
-    const int y = rowY(i), x0 = (SIZE - ROW_W) / 2, xi = x0 + 42;
-    c.fillSmoothRoundRect(x0, y - ROW_H / 2, ROW_W, ROW_H, 22, i == cur ? gold : cream);
-    if (i == cur) c.fillSmoothRoundRect(x0 + 5, y - ROW_H / 2 + 5, ROW_W - 10, ROW_H - 10, 17, jewel);
-    const uint16_t back = i == cur ? jewel : cream, t = i == cur ? cream : i % 2 ? deep : jewel;
-    if (i == 0) {
-      static constexpr int H[5] = { 7, 15, 22, 12, 7 };
-      for (int k = 0; k < 5; ++k) c.fillSmoothRoundRect(xi - 20 + k * 9, y - H[k], 5, 2 * H[k], 2, t);
-    } else if (i == 1) {
-      c.fillSmoothCircle(xi, y, 22, t);
-      c.fillSmoothCircle(xi, y, 18, back);
-      c.fillSmoothCircle(xi, y, 8, t);
-      c.fillSmoothCircle(xi, y, 2, back);
-    } else if (i == 2) {
-      c.fillSmoothRoundRect(xi - 15, y - 23, 30, 46, 5, t);
-      c.fillSmoothRoundRect(xi - 12, y - 20, 24, 40, 3, back);
-      for (int k = 0; k < 4; ++k) {
-        const float a = k * (float)M_PI / 2, b = a + (float)M_PI / 2;
-        c.fillTriangle(xi + 12 * cosf(a), y + 12 * sinf(a), xi + 5 * cosf((a + b) / 2), y + 5 * sinf((a + b) / 2), xi, y, t);
-        c.fillTriangle(xi + 12 * cosf(b), y + 12 * sinf(b), xi + 5 * cosf((a + b) / 2), y + 5 * sinf((a + b) / 2), xi, y, t);
-      }
-    } else if (i == 3) {
-      c.fillTriangle(xi, y - 23, xi - 7, y - 9, xi + 7, y - 9, t);
-      c.fillRect(xi - 7, y - 6, 15, 23, t);
-      c.fillRect(xi - 7, y + 20, 15, 4, t);
-    } else {
-      for (int k = 0; k < 8; ++k) {
-        const float a = k * (float)M_PI / 4;
-        c.drawWideLine(xi, y, xi + 18 * cosf(a), y + 18 * sinf(a), 4, t);
-      }
-      c.fillSmoothCircle(xi, y, 16, t);
-      c.fillSmoothCircle(xi, y, 7, back);
-    }
-    c.setTextDatum(middle_left);
-    c.setTextColor(i == cur ? TFT_WHITE : ink);
-    c.drawString(NAME[i], xi + 36, y);
-  }
-  c.setFont(&fonts::lgfxJapanGothicP_24);
   c.setTextColor(ink);
-  marks::text(c, "★ 選ぶ　♥ 決定", SIZE / 2, 417, gold, jewel);
+  marks::text(c, "★ 次へ　♥ 決定", SIZE / 2, 418, gold, jewel);
 }
 
 // The settings: how loud the effects are, in ten hearts
