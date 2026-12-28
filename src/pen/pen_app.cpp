@@ -7,6 +7,7 @@
 #include "../app.h"
 #include "../idle.h"
 #include "pen_face.h"
+#include "pen_sound.h"
 
 namespace {
 
@@ -21,6 +22,7 @@ bool s_slip = false, s_pop = false;
 void finish() {
   if (s_slip) return;
   s_slip = true;
+  pensound::end();
   s_slipAt = millis();
   const uint32_t pens = s_nvs.getUInt("pens", 0) + s_g.made;
   const int32_t net = s_nvs.getInt("net", 0) + pengame::slip(s_g.yen()).net;
@@ -36,7 +38,7 @@ void readSerial() {
     case 'n': s_g.press(); break;
     case 't': s_g.flip(); break;
     case 'e': finish(); return;
-    case 'm': app::go(app::MENU);
+    case 'm': pensound::end(); app::go(app::MENU);
     case 'z':  // all time: from nothing again
       Serial.printf("pen: all time was %lu pens, %ld yen", (unsigned long)s_nvs.getUInt("pens", 0), (long)s_nvs.getInt("net", 0));
       s_nvs.remove("pens");
@@ -56,7 +58,7 @@ void readSerial() {
 void penapp::setup() {
   auto c = M5.config();
   c.serial_baudrate = 115200;
-  c.internal_spk = false;
+  c.internal_spk = true;
   c.internal_mic = false;
   c.internal_imu = false;
   M5.begin(c);
@@ -67,6 +69,8 @@ void penapp::setup() {
   if (!s_c.createSprite(penface::SIZE, penface::SIZE)) Serial.println("pen: no memory");
   s_g.start(esp_random() & 1);
   s_from = millis();
+  pensound::begin();
+  pensound::comes();
   Serial.println("pen: n next | t turn | e end | s stat | z all time to 0 | m menu");
 }
 
@@ -93,7 +97,7 @@ void penapp::loop() {
   if (!waking && M5.BtnA.wasPressed()) return finish();
   if (!waking && M5.BtnB.wasPressed()) s_g.press();
   if (touched) s_g.flip();
-  if (s_g.step(dt, esp_random() & 1)) { s_pop = true; s_popAt = now; }
+  if (s_g.step(dt, esp_random() & 1)) { s_pop = true; s_popAt = now; pensound::capped(); }
   if (now - at >= FRAME_MS) {
     at = now;
     if (now - s_popAt >= POP_MS) s_pop = false;
