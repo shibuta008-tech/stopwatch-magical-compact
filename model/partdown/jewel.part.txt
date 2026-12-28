@@ -1,0 +1,19 @@
+partdown 3
+part "ハートの宝石" {
+  use emblem = part("emblem.part")
+  material "PETG"
+  color "#e0246e"
+  made by print(walls: 4, infill: 100, layer: 0.12 mm)
+  or made by print(process: "SLA"), material "Resin" (density: 1150 kg/m3)
+  param jewel_h = 5.4 mm in 4.5..8 mm "宝石の高さ"
+  let s = emblem.heart_s
+  let heart = formula(s, is: turn(rect(s, s), 45 deg) + circle(d: s, center: [s * 0.35355, s * 0.35355]) + circle(d: s, center: [-s * 0.35355, s * 0.35355]))
+  // 枠に入る根元
+  sketch plan on xy { girdle_shape = heart(s) }
+  girdle = extrude(plan, 3 mm)
+  // 斜めの面で宝石らしく見せる
+  sketch facet_plan on girdle.top { facet = heart(s) }
+  facet = extrude(facet_plan, jewel_h - 3 mm, draft: 42 deg)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(girdle.bottom, at: [0, 0])
+}

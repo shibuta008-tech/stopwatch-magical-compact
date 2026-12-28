@@ -1,0 +1,11 @@
+partdown 3
+part "ヒンジピン" {
+  material "PLA"
+  color "#fff3dc"
+  bought
+  designation "1.75 mmフィラメント 長さ28 mm"
+  // フィラメントをまっすぐに伸ばして切ったもの
+  sketch plan on xy { rod = circle(d: 1.75 mm) }
+  rod = extrude(plan, 28 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

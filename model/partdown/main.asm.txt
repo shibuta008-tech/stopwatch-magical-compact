@@ -1,0 +1,43 @@
+partdown 3
+assembly "StopWatch用 魔法少女コンパクト" {
+  use base = part("base.part")
+  use watch = part("watch.part")
+  use nfc = part("nfc.part")
+  use button_a = part("button_a.part")
+  use button_b = part("button_b.part")
+  use button_power = part("button_power.part")
+  use bezel = part("bezel.part")
+  use lid = part("lid.part")
+  use mirror_disc = part("mirror.part")
+  use disc = part("crest_disc.part")
+  use emblem = part("emblem.part")
+  use jewel = part("jewel.part")
+  use clasp = part("clasp.part")
+  use hinge_pin = part("hinge_pin.part")
+
+  joint open_lid = revolute(base.hinge, lid.hinge, limit: 0..115 deg, at: 110 deg, same_way: true)
+  joint watch_seat = fixed(base.seat, watch.seat, same_way: true)
+  // NFCタグは、本体の底とStopWatchの間のくぼみに入る
+  joint nfc_seat = fixed(base.nfc_seat, nfc.seat, same_way: true)
+  // 押しボタンはStopWatchのボタンに触れるまで約0.5 mm動き、その先は一緒に沈む
+  joint press_a = prismatic(base.button_a, button_a.back, limit: -base.button_play..0 mm, at: 0 mm, same_way: true)
+  joint press_b = prismatic(base.button_b, button_b.back, limit: -base.button_play..0 mm, at: 0 mm, same_way: true)
+  joint press_power = prismatic(base.power_button, button_power.back, limit: -base.button_play..0 mm, at: 0 mm, same_way: true)
+  // 中枠は、足が本体のツメの背中に入って止まる
+  joint bezel_seat = fixed(base.bezel_seat, bezel.seat, same_way: true)
+  // 中枠の板ばねはStopWatchのふちに当たってしなる
+  fit bezel_press = pinched(bezel, watch, by: 0.2 mm)
+  // 奥の板ばねはStopWatchに押されてしなる
+  fit back_press = pinched(base, watch, by: 0.18 mm)
+  joint pin_seat = fixed(base.pin_seat, hinge_pin.seat, same_way: true)
+  joint mirror_seat = fixed(lid.mirror_seat, mirror_disc.seat, same_way: true)
+  joint disc_seat = fixed(lid.crest_seat, disc.seat, same_way: true)
+  joint emblem_seat = fixed(disc.crest_top, emblem.seat, same_way: true)
+  joint jewel_seat = fixed(disc.crest_top, jewel.seat, same_way: true)
+  joint clasp_seat = fixed(lid.clasp_seat, clasp.seat, same_way: true)
+  // 星の留め具の足は、穴の中の細い山をつぶして止まる
+  fit star_press = pinched(clasp, lid, by: 0.25 mm)
+
+  pose closed = [open_lid: 0 deg]
+  pose opened = [open_lid: 110 deg]
+}

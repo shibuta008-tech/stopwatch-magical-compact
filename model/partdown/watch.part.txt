@@ -1,0 +1,37 @@
+partdown 3
+part "M5Stack StopWatch" {
+  mass 39 g
+  color "#26272b"
+  bought
+  designation "M5Stack StopWatch SKU:C152"
+  // 公式図面と構造STLの寸法による模型。端子の中や背面の凹凸は省いた
+  // rough: USB-CとGroveの高さは図面から読み取った値
+  sketch case_plan on xy { case_round = circle(d: 51.95 mm) }
+  case = extrude(case_plan, 15 mm)
+  back_edge = fillet(edges(case.bottom, case.sides), 2 mm)
+  front_edge = fillet(edges(case.top, case.sides), 1 mm)
+  let key = formula(is: rect(5 mm, 9.6 mm, center: [25.2 mm, 0], corner: 0.5 mm))
+  sketch key_a_plan on xy(4.2 mm) { key_shape = turn(key(), 135 deg) }
+  key_a = extrude(key_a_plan, 6.6 mm)
+  sketch key_b_plan on xy(4.2 mm) { key_shape = turn(key(), 45 deg) }
+  key_b = extrude(key_b_plan, 6.6 mm)
+  sketch power_plan on xy(6 mm) { power_shape = turn(rect(4 mm, 8 mm, center: [24.6 mm, 0], corner: 0.5 mm), 225 deg) }
+  power = extrude(power_plan, 5.4 mm)
+  frame front_side = place(origin: [0, -26.5 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
+  sketch usb_plan on front_side { usb = slot(from: [-3 mm, 8.7 mm], to: [3 mm, 8.7 mm], width: 3.3 mm) }
+  usb = cut(usb_plan, depth: 6 mm)
+  frame grove_side = place(origin: [18.74 mm, -18.74 mm, 0], z: [1, -1, 0], x: [1, 1, 0])
+  sketch grove_plan on grove_side { grove = rect(9 mm, 5 mm, center: [0, 7.8 mm]) }
+  grove = cut(grove_plan, depth: 5 mm)
+  // ケースのふちから0.5 mm盛り上がったガラス
+  sketch glass_plan on case.top { glass_round = circle(d: 48.7 mm) }
+  glass = extrude(glass_plan, 0.5 mm, draft: 70 deg)
+  // 円形の画面
+  sketch screen_plan on glass.end { screen_shape = circle(d: 44 mm) }
+  screen = cut(screen_plan, depth: 0.05 mm)
+  color key_a.sides + key_a.end + key_a.start "#f5b81f"
+  color key_b.sides + key_b.end + key_b.start "#2a6fd6"
+  color power.sides + power.end + power.start "#d8332a"
+  color screen.floor "#3a2d6b"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

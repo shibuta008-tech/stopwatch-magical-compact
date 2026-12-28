@@ -1,0 +1,28 @@
+partdown 3
+part "星の留め具" {
+  use lid = part("lid.part")
+  material "PETG"
+  color "#e6b43c"
+  made by print(walls: 3, infill: 100, layer: 0.15 mm)
+  or made by print, material "PLA", warning "PLAはくり返しの開閉で割れやすくなります"
+  param spring_t = 0.75 mm in 0.6..1.4 mm "ばね板の厚み"
+  param bite = 0.45 mm in 0.25..0.7 mm "ツメのかかり量"
+  let gap = 0.15 mm
+  let star = formula(r, is: polygon(plot(i, from: 0, to: 9, count: 10, at: [r * (0.74 + 0.26 * cos(180 deg * i)) * sin(36 deg * i), r * (0.74 + 0.26 * cos(180 deg * i)) * cos(36 deg * i)]), corner: 0.8 mm))
+  // 原点は、ふたの前面と下面が交わる所。板がしなって開閉する
+  sketch plate_plan on xz(gap) {
+    arm = rect(7.6 mm, lid.lid_h + 4.6 mm, center: [0, (lid.lid_h - 5.2 mm) / 2], corner: 1.2 mm)
+    star_shape = move(star(8.6 mm), by: [0, 2.2 mm])
+    root = rect(9.6 mm, 3 mm, center: [0, lid.lid_h - 1.95 mm], corner: 0.6 mm)
+    outline = arm + root + star_shape
+  }
+  plate = extrude(plate_plan, spring_t)
+  // ふたの穴に接着する足
+  sketch boss_plan on xz(gap + 0.2 mm) { boss_shape = rect(8 mm, 2.3 mm, center: [0, lid.lid_h - 2.05 mm]) }
+  boss = extrude(boss_plan, 2.9 mm, down: true)
+  // 本体のみぞに掛かるツメ。上は45°で引けば外れ、下はゆるい斜面で軽く閉まる
+  sketch hook_plan on yz { hook_shape = polygon([[-gap - 0.3 mm, -2.05 mm + gap], [-gap, -2.05 mm + gap], [bite, -2.05 mm - bite], [bite, -2.55 mm - bite], [-gap, -2.55 mm - bite - (gap + bite) * 1.7], [-gap - 0.3 mm, -2.55 mm - bite - (gap + bite) * 1.7]]) }
+  hook = extrude(hook_plan, 6.6 mm, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.front, at: [0, 0])
+}

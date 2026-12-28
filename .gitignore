@@ -1,0 +1,13 @@
+.pio/
+.pio-core/
+tools/.venv/
+tools/preview/out/
+__pycache__/
+.DS_Store
+protected_macs.txt
+allowed_mac.txt
+backup/
+
+# 手元だけの作業メモ
+CLAUDE.md
+.claude/

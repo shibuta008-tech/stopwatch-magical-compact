@@ -1,0 +1,43 @@
+// The screen dims and the device goes off when nobody uses it (the times: idle_watch.h). No setting: the user's wish.
+// watch() goes right after M5.update(), light() where the screen is drawn, off() last, when the app has put its things away.
+#pragma once
+#include <M5Unified.h>
+
+#include "idle_watch.h"
+
+namespace idle {
+
+constexpr uint8_t DIM = 24;  // of 255
+inline Watch g_watch;
+inline volatile bool g_dim = false;
+
+inline bool watch(bool busy = false, bool moved = false) {
+  static bool first = true;
+  const uint32_t now = millis();
+  if (first) { first = false; g_watch.start(now); }
+  const bool was = g_watch.dim;
+  const bool ignore = g_watch.step(now, M5.Touch.getCount() > 0 || M5.BtnA.isPressed() || M5.BtnB.isPressed(), moved, busy);
+  if (g_watch.dim != was) Serial.printf("idle: %s\n", g_watch.dim ? "dim" : "lit");
+  g_dim = g_watch.dim;
+  return ignore;
+}
+inline bool over() { return g_watch.over(millis()); }
+
+inline void light() {
+  static bool dim = false;
+  static uint8_t full = 0;
+  if (g_dim == dim) return;
+  dim = !dim;
+  if (dim) full = M5.Display.getBrightness();
+  M5.Display.setBrightness(dim ? DIM : full);
+}
+
+[[noreturn]] inline void off() {
+  Serial.println("idle: off");
+  Serial.flush();
+  delay(20);
+  M5.Power.powerOff();
+  for (;;) delay(1000);
+}
+
+}  // namespace idle

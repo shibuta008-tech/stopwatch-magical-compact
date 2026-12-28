@@ -1,0 +1,110 @@
+partdown 3
+part "ふた" {
+  use base = part("base.part")
+  material "PLA"
+  color "#f5a3c3"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param mirror_d = 60 mm in 40..61 mm "ミラーの直径"
+  param mirror_t = 3 mm in 1..3.2 mm "ミラーの厚み"
+  param tape_t = 0.2 mm in 0.05..0.5 mm "両面テープの厚み"
+  // why: ミラーがはみ出してふたが閉まりにくくならないよう、ふたの下面より奥に沈める（利用者の指定）
+  param mirror_sink = 0.6 mm in 0.3..0.8 mm "ミラーをふたの面より沈める量"
+  param mirror_gap = 0.3 mm in 0.1..0.6 mm "ミラーまわりのすき間（片側）"
+  // why: 星の留め具がガタつかずガッチリはまるよう、穴を狭めて左右に締めしろの山を付けた（利用者の指定）
+  param star_grip = 0.15 mm in 0..0.3 mm "星の留め具の締めしろ（片側）"
+  param lid_h = 6.5 mm in 6..9 mm "ふたの厚み"
+
+  // ふた自身の原点は、閉じたときの下面の中心
+  let hinge_y = base.hinge_y
+  let hinge_z = -0.15 mm
+  let recess = mirror_t + tape_t + mirror_sink
+  let scallop = formula(is: round(circle(r: 33 mm) + spin(circle(r: 9.5 mm, center: [26 mm, 0]), count: 16), 1.2 mm))
+
+  // 本体とそろう花びら形
+  sketch outline_plan on xy { petals = scallop() }
+  body = extrude(outline_plan, lid_h - 3.5 mm)
+  // 上のふちを45°に絞る。表を下にしてサポートなしで刷れる
+  sketch crown_plan on body.top { petals = scallop() }
+  crown = extrude(crown_plan, 3.5 mm, draft: 44 deg)
+
+  // 前側の留め具の台
+  sketch tower_plan on xy { tower = rect(13 mm, 7 mm, center: [0, -31.1 mm]) }
+  tower = extrude(tower_plan, lid_h)
+  sketch front_flat_plan on xy(lid_h) { front_flat = rect(16 mm, 4 mm, center: [0, -36.6 mm]) }
+  front_flat = cut(front_flat_plan, depth: lid_h)
+  // 星の留め具の差し込み穴。8 mm × 2.3 mmの足が入る
+  sketch socket_plan on xy(lid_h - 0.7 mm) { socket = rect(8.4 mm, 3.4 mm, center: [0, -32.9 mm]) }
+  socket = cut(socket_plan, depth: 2.6 mm)
+  // 左右の細い山。ゆるい斜面から押し込むと、つぶれながら足を締めつけ、ガタつきと抜けを抑える
+  sketch grip_side_plan on xy(lid_h - 2.05 mm) {
+    grip_side = polygon([[4.2 mm, -34.3 mm], [4 mm - star_grip, -32.7 mm], [4 mm - star_grip, -32 mm], [4.6 mm, -32 mm], [4.6 mm, -34.3 mm]])
+    grip_sides = grip_side + mirror(grip_side, across: y)
+  }
+  grip_sides = extrude(grip_side_plan, 0.5 mm, both: true)
+  // 上の壁の細い山2本。足を下の壁へ押しつける。薄い上の壁が割れないよう、横の壁の近くに置く
+  sketch grip_top_plan on yz(3.15 mm) { grip_top = polygon([[-34.2 mm, lid_h - 0.7 mm], [-32.4 mm, lid_h - 1.05 mm], [-32 mm, lid_h - 1.05 mm], [-32 mm, lid_h - 0.4 mm], [-34.2 mm, lid_h - 0.4 mm]]) }
+  grip_top = extrude(grip_top_plan, 0.5 mm)
+  other_grip_top = mirror(grip_top, across: yz)
+  // ヒンジのリボンの羽2つ。軸まわりに丸いので、開いても閉じても同じ形に見える
+  let in_x = base.wing_in
+  let out_x = in_x + base.wing_w
+  let mid_x = in_x + base.wing_w / 2
+  sketch root_plan on yz(in_x) { root_shape = rect(6 mm, lid_h, center: [hinge_y - 8 mm, lid_h / 2]) }
+  wing_root = extrude(root_plan, base.wing_w)
+  // 本体の結び目と両端が回るすき間を、ふたのふちにあける
+  sketch knot_room_plan on yz(in_x) { room = circle(r: base.knot_r + base.leaf_gap, center: [hinge_y, hinge_z]) }
+  knot_room = cut(knot_room_plan, depth: 2 * in_x)
+  sketch end_room_plan on yz(base.end_x + 0.4 mm) { room = circle(r: base.ribbon_r + base.leaf_gap, center: [hinge_y, hinge_z]) }
+  end_room = cut(end_room_plan, depth: base.end_x + 0.4 mm - out_x)
+  other_end_room = mirror(end_room, across: yz)
+  // 本体のリボンと同じ断面。片方を変えたら、もう片方も変える
+  let wing_shape = formula(is: path([in_x, 0], line([in_x, base.ribbon_r - 2.3 mm]), arc([10.6 mm, base.ribbon_r], radius: 12.7 mm, way: cw), line([10.6 mm, 0])))
+  sketch wing_plan on xy(hinge_z) { wing = move(wing_shape() & rect(base.wing_w, 20 mm, center: [mid_x, 0]), by: [0, hinge_y]) }
+  wing = revolve(wing_plan, axis: x, at: hinge_y)
+  // 下の切り口が、約115°で本体の台に当たって開きを止める
+  sketch wing_under_plan on yz(out_x + 0.2 mm) { under = polygon([[hinge_y, 0], [hinge_y, hinge_z], [hinge_y + 12 mm * cos(35 deg), hinge_z - 12 mm * sin(35 deg)], [hinge_y + 12 mm * cos(35 deg), -14 mm], [hinge_y - 12 mm, -14 mm], [hinge_y - 12 mm, 0]]) }
+  wing_under = cut(wing_under_plan, depth: base.wing_w + 0.4 mm)
+  sketch hub_plan on yz(in_x) { hub = circle(r: 3 mm, center: [hinge_y, hinge_z]) }
+  wing_hub = extrude(hub_plan, base.wing_w)
+  // ふたの上面から45°で羽へ続ける。表を下にしてサポートなしで刷れる
+  let brow = formula(s, is: polygon([[hinge_y - 6 mm, 0], [hinge_y, 0], [hinge_y + s, hinge_z + s], [hinge_y + 2 * s + hinge_z - lid_h, lid_h], [hinge_y - 6 mm, lid_h]]))
+  sketch brow_in on yz(in_x) { edge_in = brow(0.70711 * (base.ribbon_r - 2.3 mm)) }
+  sketch brow_mid on yz(mid_x) { edge_mid = brow(0.70711 * (base.ribbon_r - 0.76 mm)) }
+  sketch brow_out on yz(out_x) { edge_out = brow(0.70711 * (base.ribbon_r - 0.08 mm)) }
+  wing_brow = loft([brow_in, brow_mid])
+  wing_brow_out = loft([brow_mid, brow_out])
+  other_wing = mirror(wing_root + wing + wing_under + wing_hub + wing_brow + wing_brow_out, across: yz)
+  sketch pin_plan on yz(14 mm) { pin_bore = circle(d: base.pin_hole, center: [hinge_y, hinge_z]) }
+  pin_bore = cut(pin_plan, depth: 28 mm)
+
+  // 開き止めのみぞ。約110°で本体の山が落ちて止まる
+  let click_d = base.click + 0.12 mm
+  let click_at = 110 deg + base.click_angle
+  frame click_side = place(origin: [out_x, hinge_y + 3 mm * cos(click_at), hinge_z + 3 mm * sin(click_at)], z: [0, -cos(click_at), -sin(click_at)], x: [1, 0, 0])
+  sketch click_plan on click_side { click_groove = polygon([[-click_d, -0.3 mm], [-click_d, 0.3 mm], [0.3 mm, 0.3 mm + 2 * (click_d + 0.3 mm)], [0.3 mm, -0.3 mm - 0.6 * (click_d + 0.3 mm)]]) }
+  // 外側のふちは残し、みぞを後ろから見えなくする
+  click_groove = cut(click_plan, depth: 3 mm)
+  other_click_groove = mirror(click_groove, across: yz)
+  // 開きはじめは山がこすれないよう、羽の側面を逃がす
+  sketch click_ramp_plan on xz(-hinge_y - 3.4 mm) { click_ramp = polygon([[out_x + 0.3 mm, hinge_z + 0.9 mm], [out_x - click_d, hinge_z - 1.2 mm], [out_x - click_d, hinge_z - 8 mm], [out_x + 0.3 mm, hinge_z - 8 mm]]) }
+  click_ramp = cut(click_ramp_plan, depth: 2.3 mm)
+  other_click_ramp = mirror(click_ramp, across: yz)
+
+  // 丸型アクリルミラーを貼るくぼみ。横の丸い切り欠きは、はがすときに爪を入れる所
+  frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  sketch mirror_under on underside {
+    mirror_recess = circle(d: mirror_d + 2 * mirror_gap) + circle(d: 7 mm, center: [mirror_d / 2 - 2 mm, 0])
+  }
+  mirror_recess = cut(mirror_under, depth: recess)
+
+  // 飾りの位置決め穴。1.75 mmフィラメントの切れ端を差す
+  dowels = hole(crown.top, at: [[-12.5 mm, 2.8 mm], [12.5 mm, 2.8 mm]], d: 2 mm, depth: 2 mm)
+
+  frame hinge = place(origin: [0, hinge_y, hinge_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame mirror_seat = place(origin: [0, 0, recess - tape_t], z: [0, 0, -1], x: [1, 0, 0])
+  frame crest_seat = place(origin: [0, 0, lid_h], z: [0, 0, 1], x: [1, 0, 0])
+  frame clasp_seat = place(origin: [0, -34.6 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(crown.top, at: [0, 0])
+}

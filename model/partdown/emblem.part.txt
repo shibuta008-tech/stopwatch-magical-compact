@@ -1,0 +1,36 @@
+partdown 3
+part "翼と星の飾り" {
+  material "PLA"
+  color "#e6b43c"
+  made by print(walls: 2, infill: 40, layer: 0.12 mm)
+  or made by print(process: "SLA"), material "Resin" (density: 1150 kg/m3)
+  param heart_s = 9.5 mm in 8..11 mm "ハートの大きさ"
+  param ring_r = 21.5 mm in 20..23 mm "星の輪の半径"
+  let heart = formula(s, is: turn(rect(s, s), 45 deg) + circle(d: s, center: [s * 0.35355, s * 0.35355]) + circle(d: s, center: [-s * 0.35355, s * 0.35355]))
+  let star = formula(r, is: polygon(plot(i, from: 0, to: 9, count: 10, at: [r * (0.72 + 0.28 * cos(180 deg * i)) * cos(36 deg * i), r * (0.72 + 0.28 * cos(180 deg * i)) * sin(36 deg * i)]), corner: 0.4 mm))
+  // 外側の輪
+  sketch ring_plan on xy { ring_shape = circle(r: ring_r + 0.8 mm) - circle(r: ring_r - 0.8 mm) }
+  halo = extrude(ring_plan, 1.4 mm)
+  // 輪に並ぶ6つの星
+  sketch star_plan on xy { stars = turn(spin(move(star(3.9 mm), by: [ring_r, 0]), count: 6), 30 deg) }
+  stars = extrude(star_plan, 2.4 mm)
+  // 3枚ずつ重なる羽根
+  let feather_a = formula(is: path([5 mm, 2 mm], arc([19 mm, 11 mm], through: [10.5 mm, 10 mm]), arc([5 mm, 2 mm], through: [14 mm, 5.2 mm])))
+  let feather_b = formula(is: path([5 mm, 0], arc([21.7 mm, 3.5 mm], through: [12.5 mm, 5.4 mm]), arc([5 mm, 0], through: [14.5 mm, -0.6 mm])))
+  let feather_c = formula(is: path([4 mm, -2 mm], arc([18 mm, -5 mm], through: [11.5 mm, 0.2 mm]), arc([4 mm, -2 mm], through: [11 mm, -5.4 mm])))
+  sketch wing_a_plan on xy { pair_a = feather_a() + mirror(feather_a(), across: y) }
+  wing_a = extrude(wing_a_plan, 1.6 mm)
+  sketch wing_b_plan on xy { pair_b = feather_b() + mirror(feather_b(), across: y) }
+  wing_b = extrude(wing_b_plan, 2.2 mm)
+  sketch wing_c_plan on xy { pair_c = feather_c() + mirror(feather_c(), across: y) }
+  wing_c = extrude(wing_c_plan, 2.8 mm)
+  // ハートの宝石を囲む枠
+  sketch bezel_plan on xy { bezel = offset(heart(heart_s), 1.8 mm) }
+  bezel = extrude(bezel_plan, 3.2 mm)
+  sketch opening_plan on xy { opening = offset(heart(heart_s), 0.2 mm) }
+  opening = cut(opening_plan)
+  // 裏側の位置決め穴
+  dowels = hole(wing_b.bottom, at: [[-12.5 mm, -2.8 mm], [12.5 mm, -2.8 mm]], d: 2 mm, depth: 1.2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(halo.bottom, at: [0, 0])
+}

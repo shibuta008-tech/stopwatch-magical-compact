@@ -1,0 +1,33 @@
+partdown 3
+part "押しボタン（電源）" {
+  use base = part("base.part")
+  material "PETG"
+  color "#e0246e"
+  made by print(walls: 3, infill: 100, layer: 0.15 mm)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: 本体から飛び出さない長さにする（利用者の指定）
+  param inset = 0.3 mm in 0.1..1.5 mm "花びらの面から引っ込める量"
+
+  let w = base.power_w
+  let h = base.power_h
+  // 内側のつば。上下に広く、本体の壁に当たって外へ抜けるのを止める
+  sketch flange_plan on xy { flange = rect(8.4 mm, h + 3 mm, corner: 1 mm) }
+  flange = extrude(flange_plan, 1.6 mm)
+  // 指で押す柱
+  sketch stem_plan on xy { stem = rect(w, h, corner: 3 mm) }
+  stem = extrude(stem_plan, 35.5 mm - base.power_r)
+  // 花びらの丸みに沿わせて、角も飛び出さないようにする
+  sketch petal_plan on xz { petal = circle(r: 9.5 mm - inset, center: [0, 26 mm - base.power_r]) }
+  petal_face = cut(petal_plan, outside: true)
+  // 電源の印
+  sketch mark_plan on xy(35.5 mm - inset - base.power_r) {
+    bar_gap = rect(1.9 mm, 3 mm, center: [0, 1.8 mm])
+    bar = rect(0.7 mm, 2.2 mm, center: [0, 1.5 mm])
+    mark = circle(d: 4.8 mm) - circle(d: 3.4 mm) - bar_gap + bar
+  }
+  mark = cut(mark_plan, depth: 0.7 mm)
+
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(flange.start, at: [0, 0])
+}

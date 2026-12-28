@@ -1,0 +1,13 @@
+partdown 3
+part "丸型アクリルミラー" {
+  use lid = part("lid.part")
+  material "Acrylic" (density: 1190 kg/m3)
+  color "#cfe3ee"
+  bought
+  designation "丸型アクリルミラー 直径{d:mm} 厚さ{t:mm}"
+  let d = lid.mirror_d
+  let t = lid.mirror_t
+  sketch plan on xy { disc = circle(d: d) }
+  disc = extrude(plan, t)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

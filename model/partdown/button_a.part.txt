@@ -1,0 +1,33 @@
+partdown 3
+part "押しボタン（黄・KEYA）" {
+  use base = part("base.part")
+  material "PLA"
+  color "#f5b81f"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param reach = 1 mm in 0..2.5 mm "花びらから飛び出す量"
+
+  let w = base.button_w
+  let h = base.button_h
+  let ear = base.button_ear
+  let ear_t = base.button_ear_t
+
+  // 内側のつば。本体の壁に当たって、外へ抜けるのを止める
+  sketch flange_plan on xy { flange = rect(w + 2 * ear, h, corner: 1.5 mm) }
+  flange = extrude(flange_plan, ear_t)
+  // 指で押す柱。壁の穴を通って外に出る
+  sketch stem_plan on xy { stem = rect(w, h, corner: 3 mm) }
+  stem = extrude(stem_plan, 35.5 mm + reach - base.button_r)
+  // 指あたりをやわらかくする角の丸み
+  soft_edge = fillet(edges(stem.end), 1.2 mm)
+  // StopWatchを上から入れるとき、ボタンが自然に外へ逃げる斜面
+  lead_in = chamfer(edges(flange.start), 1 mm)
+  // 指で触って分かる星の印
+  let star = formula(r, is: polygon(plot(i, from: 0, to: 9, count: 10, at: [r * (0.74 + 0.26 * cos(180 deg * i)) * sin(36 deg * i), r * (0.74 + 0.26 * cos(180 deg * i)) * cos(36 deg * i)]), corner: 0.25 mm))
+  sketch mark_plan on stem.end { mark = star(2.3 mm) }
+  mark = extrude(mark_plan, 0.6 mm)
+
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(flange.start, at: [0, 0])
+}

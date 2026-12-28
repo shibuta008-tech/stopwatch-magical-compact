@@ -1,0 +1,409 @@
+{
+ "title": "Build it",
+ "about": "部品を印刷して、ミラーを貼り、組み立てる",
+ "show": "build",
+ "format": "4.156",
+ "inputs": [
+  "45 mm <= lid.mirror_d <= 61 mm",
+  "1 mm <= lid.mirror_t <= 3.2 mm",
+  "0.3 mm <= lid.mirror_sink <= 0.8 mm",
+  "0.1 mm <= lid.star_grip <= 0.2 mm",
+  "base.nfc_d <= 26 mm",
+  "base.nfc_t <= 1.2 mm",
+  "10.2 mm <= base.button_slot <= 12 mm",
+  "0.05 mm <= lid.tape_t <= 0.5 mm",
+  "0.1 mm <= lid.mirror_gap <= 0.5 mm",
+  "51.8 mm <= base.hold_d <= 52.4 mm",
+  "0.5 mm <= base.click <= 0.85 mm",
+  "1.9 mm <= base.leaf_t <= 2.3 mm",
+  "0.15 mm <= bezel.fit <= 0.3 mm",
+  "0.25 mm <= bezel.leg_bite <= 0.45 mm",
+  "0.1 mm <= bezel.press <= 0.3 mm",
+  "0.2 mm <= button_power.inset <= 1 mm",
+  "0.4 mm <= base.grip <= 1.2 mm",
+  "2 mm <= base.pin_hole <= 2.3 mm",
+  "1.4 mm <= crest_disc.disc_t <= 3 mm",
+  "0.6 mm <= clasp.spring_t <= 1.4 mm",
+  "0.25 mm <= clasp.bite <= 0.7 mm",
+  "0.15 mm <= base.button_gap <= 0.5 mm",
+  "0.2 mm <= base.button_play <= 0.8 mm"
+ ],
+ "buy": [
+  {
+   "name": "{material}フィラメント 1.75 mm（ピンク）",
+   "parts": [
+    "base.part",
+    "lid.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "{material}フィラメント 1.75 mm（クリーム色）",
+   "parts": [
+    "crest_disc.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}。ヒンジピンと位置決めピンもこの切れ端で作れます",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "{material}フィラメント 1.75 mm（ゴールド）",
+   "parts": [
+    "emblem.part",
+    "bezel.part",
+    "clasp.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "{material}フィラメント 1.75 mm（マゼンタ、できれば半透明）",
+   "parts": [
+    "jewel.part",
+    "button_power.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "{material}フィラメント 1.75 mm（黄色）",
+   "parts": [
+    "button_a.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}。手持ちの別の色でもかまいません",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "{material}フィラメント 1.75 mm（青）",
+   "parts": [
+    "button_b.part"
+   ],
+   "note": "約{parts.mass as mass}：{parts}。手持ちの別の色でもかまいません",
+   "inputs": [
+    "material = PLA or PETG"
+   ]
+  },
+  {
+   "name": "薄手の強力両面テープ",
+   "note": "厚さ{lid.tape_t as length}前後。ミラーとNFCタグの裏に貼ります。厚いクッションテープは、ミラーがはみ出すので使いません"
+  },
+  {
+   "name": "ゼリー状の瞬間接着剤",
+   "note": "液状だとヒンジに流れ込んで固まるので、ゼリー状を選びます"
+  }
+ ],
+ "tools": [
+  "ノギス（なければ定規）",
+  "ニッパー",
+  "2 mmドリル刃とピンバイス（穴がきついときだけ）",
+  "はさみ",
+  "つまようじ（接着剤用）"
+ ],
+ "before": [
+  {
+   "title": "ミラーの実寸を測る",
+   "note": "保護フィルムをつけたまま、直径と厚みを測ります。\n直径{lid.mirror_d as length}、厚み{lid.mirror_t as length}と違ったら、印刷の前に「ふた」の「ミラーの直径」「ミラーの厚み」を実寸に変えます。",
+   "do": {
+    "tool": "calipers",
+    "scrap": [
+     "{lid.mirror_d}",
+     "{lid.mirror_t}",
+     "acrylic"
+    ],
+    "on": "all"
+   }
+  }
+ ],
+ "making": [
+  {
+   "parts": [
+    "base.part",
+    "lid.part"
+   ],
+   "inputs": [
+    "method = print"
+   ],
+   "steps": [
+    {
+     "title": "ピン穴の通りを確かめる",
+     "note": "1.75 mmのフィラメントを通します。\nきついときは2 mmのドリル刃を指でゆっくり回し、穴をさらいます。\n本体の左端は行き止まりなので、突き抜かないように。",
+     "do": {
+      "tool": "pin_vise",
+      "on": "pin_bore",
+      "from": "+x"
+     }
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": "ふたを表が上になるように置く",
+   "note": "まず飾りから貼ります。机には布か紙を敷きます。",
+   "moves": [
+    {
+     "on": "lid",
+     "up": [
+      0,
+      0.94,
+      -0.342
+     ]
+    }
+   ]
+  },
+  {
+   "title": "位置決めピンを2本差す",
+   "note": "1.75 mmフィラメントを{crest_disc.disc_t + 2.7 mm as length}に2本切ります。\nふたの表の小さな穴2つに、奥まで差します。",
+   "do": [
+    {
+     "tool": "wire_cutters",
+     "scrap": [
+      "1.75 mm",
+      "30 mm",
+      "PLA"
+     ],
+     "at": [
+      [
+       0,
+       0,
+       "{crest_disc.disc_t + 2.7 mm}"
+      ]
+     ]
+    },
+    {
+     "tool": "tweezers",
+     "on": "lid.dowels"
+    }
+   ]
+  },
+  {
+   "title": "飾り台を貼る",
+   "note": "換気をして、接着剤が指や目につかないようにします。\n接着剤は裏の中央寄りに、点々と少しだけ。\n穴をピンに通し、30秒ほど押さえます。",
+   "moves": [
+    {
+     "add": "disc",
+     "on": "lid",
+     "from": [
+      0,
+      0.94,
+      -0.342
+     ],
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "翼と星の飾りを貼る",
+   "note": "裏の穴をピンに合わせます。\n接着剤は羽根とハート枠の裏だけに薄く。",
+   "moves": [
+    {
+     "add": "emblem",
+     "on": "disc",
+     "from": [
+      0,
+      0.94,
+      -0.342
+     ],
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "ハートの宝石をはめて貼る",
+   "note": "枠の中に接着剤を1滴。\nとがった先を留め具側に向けて入れます。",
+   "moves": [
+    {
+     "add": "jewel",
+     "on": "disc",
+     "from": [
+      0,
+      0.94,
+      -0.342
+     ],
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "星の留め具を貼る",
+   "note": "穴の左右に小さな山があり、きつめです。まず接着剤なしで少しだけ差し、向きを確かめます。\n裏の四角い足にだけ接着剤をつけ、星の表をまっすぐ奥まで押し込みます。\n入らないときは、足の左右の面を紙やすりで少し削ります。\n板の部分は、ばねとしてしなる所です。はみ出した接着剤はすぐ拭き取ります。",
+   "moves": [
+    {
+     "add": "clasp",
+     "on": "lid",
+     "from": [
+      0,
+      0.342,
+      0.94
+     ],
+     "up": [
+      0,
+      0.94,
+      -0.342
+     ],
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "一晩おいて乾かす",
+   "note": "接着剤の蒸気はミラーや画面を白く曇らせることがあります。\nミラーとStopWatchは、乾いてから取り付けます。",
+   "do": {
+    "tool": "timer",
+    "on": "all"
+   }
+  },
+  {
+   "title": "丸型アクリルミラーを貼る",
+   "note": "両面テープをミラーの裏に貼り、丸く切りそろえます。\nくぼみの中央に合わせ、布の上から端まで押さえます。\nふちに定規を渡し、ミラーに当たらないことを確かめます。\n最後に表の保護フィルムをはがします。",
+   "moves": [
+    {
+     "on": "lid",
+     "up": [
+      0,
+      -0.94,
+      0.342
+     ]
+    },
+    {
+     "add": "mirror_disc",
+     "on": "lid",
+     "from": [
+      0,
+      -0.94,
+      0.342
+     ],
+     "glue": true
+    }
+   ],
+   "do": {
+    "tool": "peel",
+    "on": "mirror_disc.disc.top"
+   }
+  },
+  {
+   "title": "ふたと本体のヒンジを合わせる",
+   "note": "動画では開いていますが、ふたは閉じた向きに近い、ほぼ水平で合わせます。\n開いた向きのままだと、中の山に当たって入りません。\n本体のリボンの間に、ふたの羽2つを真上から下ろします。\n右端の穴をのぞき、奥まで一直線に見える位置で止めます。",
+   "moves": [
+    {
+     "add": "base",
+     "on": "lid",
+     "from": "-z",
+     "up": "+z",
+     "by": "snap"
+    }
+   ]
+  },
+  {
+   "title": "右からヒンジピンを差す",
+   "note": "留め具側から見て右が入口です。\nまっすぐ伸ばした1.75 mmフィラメントを{hinge_pin.xsize as length}に切り、突き当たるまで差します。\n端が穴から出たら、その分だけ切り詰めます。\nふたを動かし、開ききる手前でカチッと止まるのを確かめてから、右端の穴の口にだけ接着剤を少量つけます。\n固まるまで、ふたは動かしません。",
+   "moves": [
+    {
+     "add": "hinge_pin",
+     "on": "base",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "NFCタグを底に入れる",
+   "note": "底の丸いくぼみに、直径{base.nfc_d as length}、厚さ{base.nfc_t as length}までのタグを入れます。\n薄い両面テープで軽くとめ、くぼみから出ていないか指でなでて確かめます。\n上に金属の多いStopWatchが載るので、金属対応のタグを使います。\nはめる前に、スマートフォンを底のハートの印に当てて読めるか試します。",
+   "moves": [
+    {
+     "add": "nfc",
+     "on": "base",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "押しボタン3個を内側から差し込む",
+   "note": "StopWatchより先に入れます。画面側から見て左奥が黄（星）、右奥が青（ハート）、左手前が赤（電源）です。\n大きなつばを内側にして、くぼみの中から外へ押し出します。\n電源ボタンは、外側の面が本体から出ないのが正しい位置です。\n指で軽く動くか確かめ、引っかかるときは柱の側面を紙やすりでならします。接着はしません。",
+   "moves": [
+    {
+     "add": "button_a",
+     "on": "base",
+     "from": "+z",
+     "slide": [
+      "7 mm",
+      "-7 mm",
+      0
+     ]
+    },
+    {
+     "add": "button_b",
+     "on": "base",
+     "from": "+z",
+     "slide": [
+      "-7 mm",
+      "-7 mm",
+      0
+     ]
+    },
+    {
+     "add": "button_power",
+     "on": "base",
+     "from": "+z",
+     "slide": [
+      "7 mm",
+      "7 mm",
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "title": "StopWatchをはめる",
+   "note": "接着剤が完全に乾いてから。画面を上、USB-Cを手前にします。\n押しボタン3個を外側へ寄せ、StopWatchのボタンをみぞに合わせます。\nふちを均等に押して、パチッと入れます。\n押しボタンが3個とも押せるか確かめます。\nツメは前より深く掛かるので、左右のツメの近くを交互に押します。\n固くて入らないときは無理に押さず、「本体」の「StopWatchを支える面の直径」を0.1 mm大きくして刷り直します。",
+   "moves": [
+    {
+     "add": "watch",
+     "on": "base",
+     "from": "+z",
+     "by": "snap"
+    }
+   ]
+  },
+  {
+   "title": "中枠をはめてツメを固定する",
+   "note": "星の面を上、ふちの欠きを手前（USB-C側）にします。\n左右の足を、ツメの外側のすき間に合わせます。\n輪の左右を、足の真上でまっすぐ押し込みます。\n固いときは、足の外側の出っ張りを紙やすりで少しずつ削ります。",
+   "moves": [
+    {
+     "add": "bezel",
+     "on": "base",
+     "from": "+z",
+     "by": "snap"
+    }
+   ]
+  },
+  {
+   "title": "外し方を試しておく",
+   "note": "先に中枠を外します。手前の欠きに爪を入れ、左右の足の近くを交互に少しずつ持ち上げます。\n次に底の大きな月と星の穴に両手の指を当て、StopWatchを左右均等に押し上げます。\n中枠をつけたまま押し上げると、ツメや足が折れることがあります。\n押しボタンは内側に落ちるので、なくさないように。",
+   "show": [
+    "bezel",
+    "base"
+   ]
+  },
+  {
+   "title": "ふたの開け閉めを確かめる",
+   "note": "静かに閉じて、星の留め具が掛かるか見ます。\n開けるときは、星の下を手前へ軽く引きます。\nふたは3分の1ほど開いた所から少し重くなり、約110°でカチッと止まります。閉じるときは、ふたの先を持って押します。\n止まりが弱いときは「開き止めの山のかかり量」を0.05 mm増やし、固すぎるときは0.1 mm減らして、本体とふたの両方を刷り直します。\n留め具が固いときは、ツメを紙やすりで少しずつ削ります。",
+   "show": [
+    "clasp",
+    "base"
+   ]
+  }
+ ],
+ "flexible": [
+  "bezel"
+ ]
+}

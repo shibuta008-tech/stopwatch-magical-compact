@@ -1,0 +1,305 @@
+partdown 3
+part "本体（StopWatchホルダー）" {
+  material "PLA"
+  color "#f5a3c3"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param watch_d = 51.95 mm in 51..53 mm "StopWatchの直径"
+  param watch_h = 15.5 mm in 14.5..16 mm "StopWatchの厚み"
+  // why: がたつきをなくすため、StopWatchに触れる面の直径を52.41 mmから0.5 mm小さくした（利用者の指定）
+  param hold_d = 51.91 mm in 51.5..52.6 mm "StopWatchを支える面の直径"
+  // why: ツメを0.5 mm上げて0.5 mm長くした（利用者の指定）。同じだけ変えると、45°の下面はStopWatchのふちに沿ったままになる
+  param grip = 0.98 mm in 0.4..1.2 mm "抜け止めツメのかかり量"
+  param claw_up = 0.5 mm in 0..0.6 mm "抜け止めツメを上げる量"
+  param floor_t = 2.4 mm in 2.2..3.5 mm "底の厚み"
+  // why: StopWatchの回転方向のがたつきを減らすため、15.8 mmから左右2.5 mmずつ狭めた（利用者の指定）
+  param button_slot = 10.8 mm in 10.2..12 mm "黄・青ボタンのみぞの幅"
+  param nfc_d = 25 mm in 2..26 mm "NFCタグの直径"
+  param nfc_t = 1 mm in 0.2..1.2 mm "NFCタグの厚み"
+  param button_gap = 0.25 mm in 0.15..0.5 mm "押しボタンまわりのすき間（片側）"
+  param button_play = 0.5 mm in 0.2..0.8 mm "押しボタンとStopWatchのボタンのすき間"
+  // why: ふたを開いたまま保つ力が弱かったので、山のかかりを0.3 mmから深くし、軸からも遠ざけた（利用者の指摘）
+  param click = 0.75 mm in 0.4..0.85 mm "開き止めの山のかかり量"
+  param leaf_t = 2.1 mm in 1.6..2.3 mm "開き止めのばね板の厚み"
+  // why: ヒンジを角ばったツメではなく、丸いリボンと花びらの形にした（利用者の希望）
+  param ribbon_r = 6.6 mm in 6.2..6.6 mm "ヒンジのリボンのふくらみ（半径）"
+  param pin_hole = 2.1 mm in 1.8..2.6 mm "ヒンジピンの穴径"
+
+  let rim_z = floor_t + watch_h + 1.5 mm
+  let top_z = floor_t + watch_h
+  // ケースのふちは、盛り上がったガラスより0.5 mm低い（公式図面）
+  let case_z = top_z - 0.5 mm
+  let hold_r = hold_d / 2
+  // 支える面のほかは、固くて入らなくなるのを防ぐために少し逃がす
+  let pocket_r = hold_r + 0.25 mm
+  // 中枠がはまる段の半径と、その床
+  let bezel_r = 30.2 mm
+  // ツメの背中のすき間。中枠の足がここに入り、ツメを動かなくする
+  let gap_in = 27.2 mm
+  let gap_out = 28.95 mm
+  // 電源ボタン部品の寸法
+  let power_z = floor_t + 8.7 mm
+  let power_w = 7.4 mm
+  let power_h = 8 mm
+  let power_r = watch_d / 2 + 0.625 mm + button_play
+  // KEYA・KEYBの先端の位置と、押しボタンの寸法。ボタンの部品もこれに合わせる
+  let key_r = watch_d / 2 + 1.725 mm
+  let key_z = floor_t + 7.5 mm
+  let button_w = button_slot - 3.8 mm
+  let button_h = 9.6 mm
+  let button_ear = 1.6 mm
+  let button_ear_t = 1.8 mm
+  let button_r = key_r + button_play
+  let hinge_y = 39 mm
+  let hinge_z = rim_z + 0.15 mm
+  let scallop = formula(is: round(circle(r: 33 mm) + spin(circle(r: 9.5 mm, center: [26 mm, 0]), count: 16), 1.2 mm))
+  let heart = formula(s, is: turn(rect(s, s), 45 deg) + circle(d: s, center: [s * 0.35355, s * 0.35355]) + circle(d: s, center: [-s * 0.35355, s * 0.35355]))
+
+  // ヒンジは横長のリボン。本体が結び目と両端、ふたがその間の羽を受け持つ。軸まわりに丸いので、開いても閉じても同じ形に見える
+  let leaf_gap = 0.35 mm
+  let wing_w = 5.92 mm
+  let knot_r = ribbon_r - 1 mm
+  let wing_in = wing_w / 2 + leaf_gap
+  let leaf_x = wing_in + wing_w + leaf_gap
+  let end_x = 14.8 mm
+  // リボンの羽の断面。結び目から外へふくらみ、端は丸い
+  let wing = formula(is: path([wing_in, 0], line([wing_in, ribbon_r - 2.3 mm]), arc([10.6 mm, ribbon_r], radius: 12.7 mm, way: cw), arc([end_x, ribbon_r - 3 mm], radius: 4.44 mm, way: cw), line([end_x, 0])))
+  // リボンを下から包む貝がら形の受け皿。リボンに沿って丸くふくらみ、下は内側に反って本体へなめらかにつながる
+  let cup_r = ribbon_r - 0.4 mm
+  let cup_y = hinge_y + 0.9 mm
+  let cup_z = hinge_z - 2.6 mm
+  let petal_step = 8.4 mm
+  let flutes = formula(is: round(circle(r: 14 mm, center: [0, cup_r - 14 mm]) + repeat(circle(r: 14 mm, center: [0, cup_r - 14.4 mm]), at: [[petal_step, 0], [-petal_step, 0]]), 1.2 mm) & rect(2 * end_x, 2 * cup_r, corner: 3 mm) & rect(40 mm, 20 mm, center: [0, 10 mm]))
+  sketch cup_plan on xy(cup_z) { cup_half = move(flutes(), by: [0, cup_y]) }
+  cup = revolve(cup_plan, axis: x, at: cup_y)
+  // 下側の反り。いちばん傾く所でも垂直から54°なので、サポートなしで刷れる
+  let sweep_d = 20.4 mm
+  let sweep_y = cup_y + sweep_d * cos(54 deg)
+  let sweep_z = cup_z - sweep_d * sin(54 deg)
+  sketch cup_stem_plan on yz { stem = polygon([[cup_y, cup_z], [sweep_y, sweep_z], [sweep_y, 0], [30 mm, 0], [30 mm, cup_z]]) }
+  cup_stem = extrude(cup_stem_plan, 2 * end_x, both: true)
+  sketch cup_sweep_plan on xy(sweep_z) { sweep = move(rect(2 * end_x, sweep_d, center: [0, sweep_d / 2]) - move(turn(flutes(), 180 deg), by: [0, sweep_d]), by: [0, sweep_y]) }
+  cup_sweep = cut(cup_sweep_plan, axis: x, at: sweep_y)
+  // 受け皿のふちは、とがらないよう外側を丸く落として、リボンの下にたくしこむ
+  sketch cup_top_plan on yz {
+    above_rim = path([hinge_y - 20 mm, rim_z], line([hinge_y, rim_z]), line([hinge_y, hinge_z - 0.2 mm]), line([hinge_y + 5.27 mm, hinge_z - 5.47 mm]), arc([hinge_y + 5.27 mm, hinge_z - 7.308 mm], radius: 1.3 mm, way: cw), line([hinge_y + 20 mm, hinge_z - 7.308 mm]), line([hinge_y + 20 mm, rim_z + 20 mm]), line([hinge_y - 20 mm, rim_z + 20 mm]))
+  }
+  cup_top_trim = cut(cup_top_plan, depth: 80 mm, both: true)
+  // 後ろから見ると、下へ向かって貝がらのようにすぼまる
+  sketch cup_side_plan on xz {
+    around = rect(60 mm, 13 mm, center: [0, 5.5 mm]) - path([-8 mm, -2 mm], line([8 mm, -2 mm]), line([8 mm, 0]), arc([end_x, 12 mm], radius: 14 mm, way: ccw), line([end_x, 14 mm]), line([-end_x, 14 mm]), line([-end_x, 12 mm]), arc([-8 mm, 0], radius: 14 mm, way: ccw))
+  }
+  cup_side_trim = cut(cup_side_plan, depth: 140 mm, both: true)
+
+  // 花びら形の外周
+  sketch outline_plan on xy(5.5 mm) { petals = scallop() }
+  body = extrude(outline_plan, rim_z - 5.5 mm)
+  // 底のふちは約45°に絞り、サポートなしで刷れるようにする
+  foot = extrude(outline_plan, 5.5 mm, down: true, draft: 42 deg)
+
+  // 本体側のリボン。中央の結び目と両端
+  sketch ribbon_plan on xy(hinge_z) {
+    knot = rect(wing_w, 2 * knot_r, center: [0, hinge_y], corner: 1.9 mm) & rect(40 mm, 10 mm, center: [0, hinge_y + 5 mm])
+    tail = move(wing() & rect(end_x - leaf_x, 20 mm, center: [(end_x + leaf_x) / 2, 0]), by: [0, hinge_y])
+    ribbon = knot + tail + mirror(tail, across: y)
+  }
+  ribbon = revolve(ribbon_plan, axis: x, at: hinge_y)
+
+  // StopWatchが上から入る丸いくぼみ。手前の壁・左右のツメ・奥の板ばねだけが内側に出てStopWatchを支える
+  sketch pocket_plan on xy(rim_z) {
+    holders = rect(24 mm, 12 mm, center: [0, -24 mm]) + rect(60 mm, 8 mm) + rect(8 mm, 12 mm, center: [0, 24 mm])
+    pocket = circle(r: hold_r) + (circle(r: pocket_r) - holders)
+  }
+  pocket = cut(pocket_plan, depth: rim_z - floor_t)
+  // ツメと板ばねは上のほうだけで触れさせる。根元まで当てると、固くてしならない
+  let pad_z = case_z - 3.5 mm
+  sketch spring_relief_plan on xy(pad_z) { spring_relief = circle(r: pocket_r) & (rect(60 mm, 8 mm) + rect(8 mm, 12 mm, center: [0, 24 mm])) }
+  spring_relief = cut(spring_relief_plan, depth: pad_z - floor_t)
+  // 中枠がはまる段。左右のツメの所は残す
+  sketch ledge_plan on xy(rim_z) { ledge = circle(r: bezel_r) - rect(2 * gap_in, 8 mm) }
+  ledge = cut(ledge_plan, depth: rim_z - top_z)
+  // 入り口を斜めに広げ、StopWatchを入れやすくする
+  sketch mouth_plan on xy(top_z) { mouth = circle(r: hold_r + 0.7 mm) - rect(60 mm, 10 mm) }
+  mouth = cut(mouth_plan, depth: 0.6 mm, draft: 45 deg)
+
+  // KEYA・KEYBの出っ張りが通る縦みぞ
+  sketch key_plan on xy(rim_z) {
+    key_slots = turn(rect(12 mm, button_slot, center: [22.3 mm, 0]), 45 deg) + turn(rect(12 mm, button_slot, center: [22.3 mm, 0]), 135 deg)
+  }
+  key_slots = cut(key_plan, depth: rim_z - floor_t)
+  // 押しボタンのつばが入る広いみぞ。ボタンは内側から差し込み、StopWatchがふたをして抜けなくなる
+  let ear_in = 16 mm
+  let ear_out = button_r + button_ear_t
+  sketch ear_plan on xy(rim_z) {
+    ear_a = turn(rect(ear_out - ear_in, button_w + 2 * button_ear + 0.6 mm, center: [(ear_out + ear_in) / 2, 0]), 135 deg)
+    ear_b = turn(rect(ear_out - ear_in, button_w + 2 * button_ear + 0.6 mm, center: [(ear_out + ear_in) / 2, 0]), 45 deg)
+  }
+  button_ears = cut(ear_plan, depth: rim_z - key_z + button_h / 2 + 0.3 mm)
+  // 電源ボタンが通り、押しボタンのつばも入る縦みぞ。StopWatchの回り止めも兼ねるので、幅はきつめ
+  sketch power_plan on xy(rim_z) { power_slot = turn(rect(power_r + 1.8 mm - 15.2 mm, 9 mm, center: [(power_r + 1.8 mm + 15.2 mm) / 2, 0]), 225 deg) }
+  power_slot = cut(power_plan, depth: rim_z - floor_t - 1.6 mm)
+
+  // Groveケーブルを出すための窓。手前の右側
+  frame window_side = place(origin: [26.163 mm, -26.163 mm, 0], z: [1, -1, 0], x: [1, 1, 0])
+  sketch window_plan on window_side { window = rect(17.6 mm, 11.4 mm, center: [0, floor_t + 8.4 mm], corner: 5 mm) }
+  window = cut(window_plan, depth: 11.8 mm, draft: 8 deg)
+  // プラグをつまめるよう、窓の外側をすり鉢状に広げる
+  sketch scoop_plan on window_side { scoop = rect(21 mm, 11.8 mm, center: [0, floor_t + 8.5 mm], corner: 5.4 mm) }
+  scoop = cut(scoop_plan, depth: 6 mm, draft: 20 deg)
+
+  // 電源の押しボタンが通る穴。手前の左側
+  frame power_side = place(origin: [-26.163 mm, -26.163 mm, 0], z: [-1, -1, 0], x: [1, -1, 0])
+  sketch power_hole_plan on power_side { power_hole = rect(power_w + 2 * button_gap, power_h + 2 * button_gap, center: [0, power_z], corner: 3 mm + button_gap) }
+  power_hole = cut(power_hole_plan, depth: 9 mm)
+  // 電源ボタンは飛び出さないので、指先が沈むよう穴のまわりを浅くくぼませる
+  sketch power_dish_plan on power_side { power_dish = rect(power_w + 2 * button_gap + 5.6 mm, power_h + 2 * button_gap + 5.6 mm, center: [0, power_z], corner: 6 mm) }
+  power_dish = cut(power_dish_plan, depth: 2.8 mm, draft: 44 deg)
+
+  // 押しボタンが顔を出す穴。奥側の左右2か所
+  frame button_side_a = place(origin: [-26.163 mm, 26.163 mm, 0], z: [-1, 1, 0], x: [-1, -1, 0])
+  frame button_side_b = place(origin: [26.163 mm, 26.163 mm, 0], z: [1, 1, 0], x: [-1, 1, 0])
+  let button_hole = formula(is: rect(button_w + 2 * button_gap, button_h + 2 * button_gap, center: [0, key_z], corner: 3 mm + button_gap))
+  sketch button_a_plan on button_side_a { opening = button_hole() }
+  button_a_hole = cut(button_a_plan, depth: 9 mm)
+  sketch button_b_plan on button_side_b { opening = button_hole() }
+  button_b_hole = cut(button_b_plan, depth: 9 mm)
+  // 押しボタンの下にある音の出口。指窓をふさいだ分、スピーカーの音をここから逃がす
+  let vent = formula(is: slot(from: [-4 mm, 3.3 mm], to: [4 mm, 3.3 mm], width: 1.6 mm))
+  sketch vent_a_plan on button_side_a { vent_a = vent() }
+  vent_a = cut(vent_a_plan, depth: 10 mm)
+  sketch vent_b_plan on button_side_b { vent_b = vent() }
+  vent_b = cut(vent_b_plan, depth: 10 mm)
+
+  // USB-Cケーブルの差し込み口
+  frame front_side = place(origin: [0, -37 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
+  sketch usb_plan on front_side { usb = rect(14 mm, 7.4 mm, center: [0, floor_t + 8.7 mm], corner: 3 mm) }
+  usb = cut(usb_plan, depth: 11.8 mm)
+
+  // 左右の弾性ツメ。まわりを切り離してしならせる
+  sketch tongue_plan on xy(rim_z) {
+    right_gap = rect(gap_out - 24 mm, 10 mm, center: [(gap_out + 24 mm) / 2, 0]) - rect(gap_in - 23 mm, 8 mm, center: [(gap_in + 23 mm) / 2, 0])
+    both_gaps = right_gap + turn(right_gap, 180 deg)
+  }
+  tongues = cut(tongue_plan, depth: rim_z - floor_t - 1.8 mm)
+  // 中枠の足の先が掛かるみぞ
+  sketch bezel_catch_plan on xz { bezel_catch = polygon([[gap_out - 0.5 mm, 5.3 mm], [gap_out + 0.6 mm, 5.3 mm], [gap_out + 0.6 mm, 7.1 mm], [gap_out - 0.5 mm, 7.65 mm]]) }
+  bezel_catch = cut(bezel_catch_plan, depth: 10 mm, both: true)
+  other_bezel_catch = mirror(bezel_catch, across: yz)
+  // 奥の板ばね。StopWatchを手前の壁へ軽く押しつける
+  sketch back_spring_plan on xy(rim_z) { back_gap = rect(10 mm, 4.6 mm, center: [0, 26.3 mm]) - rect(8 mm, 4.6 mm, center: [0, 25.2 mm]) }
+  back_spring = cut(back_spring_plan, depth: rim_z - floor_t - 1.8 mm)
+  // 板ばねの当たり。少し余分に出して、刷り上がりがゆるめでも遊びが残らないようにする
+  sketch back_pad_plan on yz { back_pad = polygon([[hold_r + 0.5 mm, 13.65 mm], [hold_r - 0.15 mm, 14.3 mm], [hold_r - 0.15 mm, 15.8 mm], [hold_r + 0.5 mm, 16.45 mm]]) }
+  back_pad = extrude(back_pad_plan, 5 mm, both: true)
+  // StopWatchの上のふちを押さえる突起。45°なので押し上げれば外れる
+  let nub_x = watch_d / 2 - grip
+  let nub_z = case_z + claw_up
+  sketch nub_plan on xz {
+    nub = polygon([[nub_x, nub_z], [nub_x + 1.3 mm, nub_z - 1.3 mm], [nub_x + 1.3 mm, nub_z + 1.3 mm]])
+  }
+  nub = extrude(nub_plan, 5 mm, both: true)
+  other_nub = mirror(nub, across: yz)
+
+  let star = formula(r, is: polygon(plot(i, from: 0, to: 9, count: 10, at: [r * (0.72 + 0.28 * cos(180 deg * i)) * sin(36 deg * i), r * (0.72 + 0.28 * cos(180 deg * i)) * cos(36 deg * i)]), corner: 0.3 mm))
+  // 底の月と星。大きな月と星は、両手の指でStopWatchを左右から押し出す穴。左右で形を変え、顔に見えないようにする
+  let fat_star = formula(r, is: polygon(plot(i, from: 0, to: 9, count: 10, at: [r * (0.84 + 0.16 * cos(180 deg * i)) * sin(36 deg * i), r * (0.84 + 0.16 * cos(180 deg * i)) * cos(36 deg * i)]), corner: 1 mm))
+  sketch sky_plan on xy {
+    big_star = move(turn(fat_star(9.2 mm), 12 deg), by: [14.6 mm, 4.2 mm])
+    big_moon = round(circle(r: 9 mm, center: [-14.6 mm, -4.2 mm]) - circle(r: 9.6 mm, center: [-4.4 mm, -10.2 mm]), 0.8 mm)
+    // スピーカーの真下を通る流れ星。音の穴を兼ねる
+    comet = move(turn(fat_star(4 mm), 10 deg), by: [-10 mm, 11.6 mm]) + repeat(circle(d: 2 mm), at: [[-4.4 mm, 12.4 mm], [-5 mm, 15.8 mm], [-1.4 mm, 14.6 mm], [-1.6 mm, 18 mm], [2 mm, 16.4 mm], [2 mm, 19.8 mm], [5.4 mm, 18.6 mm]])
+    sparkles = move(turn(star(2.6 mm), 12 deg), by: [18 mm, -11.6 mm]) + move(star(1.9 mm), by: [15.6 mm, -18.4 mm])
+    sky = (big_star + big_moon) - circle(r: 13.6 mm, center: [0, -12.8 mm]) + comet + sparkles
+  }
+  sky = cut(sky_plan)
+  // NFCタグの真下に0.4 mmだけ彫るハートの線。床は0.8 mm残る。スマートフォンを当てる場所の目印にもなる
+  // why: 面で彫ると広い天井が宙に浮き、スライサーがオーバーハングの警告を出すので、幅1.2 mmの線だけにした
+  let tag_heart_shape = formula(is: round(heart(10 mm), 0.6 mm))
+  sketch tag_heart_plan on xy(0.4 mm) { tag_heart = turn(move(tag_heart_shape() - offset(tag_heart_shape(), -1.2 mm), by: [0, 14 mm]), 180 deg) }
+  tag_heart = cut(tag_heart_plan, depth: 0.4 mm)
+  // 丸いNFCタグを埋めるくぼみ。StopWatchの下、スピーカーの穴と反対の手前側
+  let nfc_r = nfc_d / 2 + 0.3 mm
+  let nfc_y = nfc_r - 25.6 mm
+  // 奥の切り欠きは、タグをはがすときに爪を入れる所
+  sketch nfc_plan on xy(floor_t) { nfc_pocket = circle(r: nfc_r, center: [0, nfc_y]) + circle(d: 7 mm, center: [0, nfc_y + nfc_r - 1 mm]) }
+  nfc_pocket = cut(nfc_plan, depth: nfc_t + 0.2 mm)
+  // 机に置いても音がこもらないよう、両わきの出口へ逃がすみぞ
+  sketch duct_plan on xy(floor_t) {
+    duct = slot(from: [0, 16.4 mm], to: [16.4 mm, 19 mm], width: 6 mm) + slot(from: [0, 16.4 mm], to: [-16.4 mm, 19 mm], width: 6 mm)
+  }
+  duct = cut(duct_plan, depth: 1 mm)
+
+  // 左右の側面に彫る星の飾り
+  sketch star_plan on yz(35.5 mm) { star_mark = move(star(4 mm), by: [0, 12 mm]) }
+  star_right = cut(star_plan, depth: 1.2 mm)
+  star_left = mirror(star_right, across: yz)
+
+  // 前側の留め具が沿う平らな面
+  sketch front_flat_plan on xy(rim_z) { front_flat = rect(16 mm, 4 mm, center: [0, -36.6 mm]) }
+  front_flat = cut(front_flat_plan, depth: rim_z)
+  // 留め具のツメが掛かるみぞ
+  sketch catch_plan on front_side { catch_groove = rect(10.4 mm, 2.1 mm, center: [0, rim_z - 2.65 mm]) }
+  catch_groove = cut(catch_plan, depth: 3.2 mm)
+
+  // ふた側の羽が回るすき間
+  sketch wing_room_plan on xy(hinge_z) { wing_room = polygon([[wing_in - leaf_gap, hinge_y], [leaf_x, hinge_y], [leaf_x, hinge_y + ribbon_r + 0.85 mm], [wing_in - leaf_gap, hinge_y + ribbon_r + 0.1 mm]]) }
+  wing_room = cut(wing_room_plan, axis: x, at: hinge_y)
+  // 開きすぎを止める台。約115°で、ふた側の羽の切り口が下から当たる
+  sketch stop_plan on yz(wing_in - leaf_gap) { stop_block = polygon([[hinge_y - 0.2598 mm, rim_z], [hinge_y - 9 mm, hinge_z - 9 mm * tan(30 deg)], [hinge_y - 9 mm, rim_z]]) - circle(r: 3.4 mm, center: [hinge_y, hinge_z]) }
+  stop_block = extrude(stop_plan, wing_w + 2 * leaf_gap)
+  other_wing_room = mirror(wing_room, across: yz)
+  other_stop_block = mirror(stop_block, across: yz)
+  // 開き止め。リボンの両端の中に、しなるばね板を隠す。外側と後ろはリボンと受け皿の壁がおおう
+  let leaf_room = 1.25 mm
+  let root = 25.6 mm - hinge_y
+  // 下のふちは垂直から約53°の斜面。底までは抜かず、底面に切れ目を出さない
+  let cavity = formula(is: move(polygon([[root, -18.35 mm], [4.4 mm, -5.11 mm], [4.4 mm, 2.1 mm], [-3.5 mm, 10 mm], [root, 10 mm]]), by: [hinge_y, hinge_z]))
+  let leaf = formula(is: move(polygon([[root - 1 mm, -18.29 mm], [3.95 mm, -4.64 mm], [3.95 mm, 1.95 mm], [-4.1 mm, 10 mm], [root - 1 mm, 10 mm]]), by: [hinge_y, hinge_z]))
+  sketch leaf_outer_plan on yz(leaf_x + leaf_t + leaf_room) { outer_room = cavity() }
+  leaf_outer = cut(leaf_outer_plan, depth: leaf_room)
+  sketch leaf_edge_plan on yz(leaf_x + leaf_t) { edge_room = cavity() - leaf() }
+  leaf_edge = cut(leaf_edge_plan, depth: leaf_t)
+  sketch leaf_inner_plan on yz(leaf_x) { inner_room = cavity() }
+  leaf_inner = cut(leaf_inner_plan, depth: 0.6 mm)
+  other_leaf = mirror(leaf_outer + leaf_edge + leaf_inner, across: yz)
+  // 110°でふた側の羽のみぞに落ちる山。開く側はゆるい斜面、閉じる側は急な斜面なので、開けやすく閉じにくい
+  let click_h = click + leaf_gap
+  let click_angle = -75 deg
+  frame click_side = place(origin: [leaf_x, hinge_y + 3.3 mm * cos(click_angle), hinge_z + 3.3 mm * sin(click_angle)], z: [0, cos(click_angle), sin(click_angle)], x: [1, 0, 0])
+  sketch click_plan on click_side {
+    ridge = polygon([[0.5 mm, 0.15 mm + 0.6 * click_h], [0, 0.15 mm + 0.6 * click_h], [-click_h, 0.15 mm], [-click_h, -0.15 mm], [0, -0.15 mm - 2 * click_h], [0.5 mm, -0.15 mm - 2 * click_h]])
+  }
+  click_ridge = extrude(click_plan, 3.2 mm)
+  // 山の下は45°に落としてサポートなしで刷る。上も斜面にして、羽がなめらかに乗り上げる
+  frame click_front = place(origin: [0, hinge_y, hinge_z], z: [0, sin(click_angle), -cos(click_angle)], x: [1, 0, 0])
+  sketch click_foot_plan on click_front {
+    foot_slope = polygon([[leaf_x, -6.3 mm], [leaf_x - click_h - 0.2 mm, -6.1 mm + click_h], [leaf_x - click_h - 0.2 mm, -7.2 mm], [leaf_x, -7.2 mm]])
+    top_slope = polygon([[leaf_x, -3.3 mm], [leaf_x - click_h - 0.2 mm, -3.5 mm - click_h], [leaf_x - click_h - 0.2 mm, -3 mm], [leaf_x, -3 mm]])
+    click_foot = foot_slope + top_slope
+  }
+  click_foot = cut(click_foot_plan, depth: 8 mm, both: true)
+  // 山のすそが受け皿につながると、ばね板がしならない。ばね板からはみ出たすそを切り離す
+  sketch ridge_free_plan on yz(leaf_x + leaf_t) { ridge_free = cavity() - leaf() }
+  ridge_free = cut(ridge_free_plan, depth: leaf_t + click_h + 0.2 mm)
+  other_click_ridge = mirror(click_ridge, across: yz)
+  other_click_foot = mirror(click_foot, across: yz)
+  other_ridge_free = mirror(ridge_free, across: yz)
+  // 結び目に彫るハート
+  frame knot_back = place(origin: [0, hinge_y + knot_r + 0.2 mm, hinge_z], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch knot_heart_plan on knot_back { knot_heart = move(round(heart(2.5 mm), 0.3 mm), by: [0, 0.3 mm]) }
+  knot_heart = cut(knot_heart_plan, depth: 1 mm)
+  // ピン穴。左端は貫通させず、ピンの抜け止めにする
+  sketch pin_plan on yz(end_x) { pin_bore = circle(d: pin_hole, center: [hinge_y, hinge_z]) }
+  pin_bore = cut(pin_plan, depth: 2 * end_x - 1.4 mm)
+
+  frame button_a = place(origin: [-button_r * 0.70710678, button_r * 0.70710678, key_z], z: [-1, 1, 0], x: [-1, -1, 0])
+  frame button_b = place(origin: [button_r * 0.70710678, button_r * 0.70710678, key_z], z: [1, 1, 0], x: [-1, 1, 0])
+  frame power_button = place(origin: [-power_r * 0.70710678, -power_r * 0.70710678, power_z], z: [-1, -1, 0], x: [1, -1, 0])
+  frame bezel_seat = place(origin: [0, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame nfc_seat = place(origin: [0, nfc_y, floor_t - nfc_t - 0.2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame hinge = place(origin: [0, hinge_y, hinge_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame pin_seat = place(origin: [1.4 mm - end_x, hinge_y, hinge_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 3
+part "丸型NFCタグ" {
+  use base = part("base.part")
+  material "PVC" (density: 1400 kg/m3)
+  color "#f4f4f0"
+  bought
+  designation "丸型NFCタグ 直径{d:mm} 厚さ{t:mm} 金属対応（オンメタル）"
+  let d = base.nfc_d
+  let t = base.nfc_t
+  sketch plan on xy { disc = circle(d: d) }
+  disc = extrude(plan, t)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

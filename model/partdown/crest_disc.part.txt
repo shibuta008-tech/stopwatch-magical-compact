@@ -1,0 +1,19 @@
+partdown 3
+part "飾り台" {
+  material "PLA"
+  color "#fff3dc"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param disc_t = 1.8 mm in 1.4..3 mm "飾り台の厚み"
+  let scallop = formula(is: round(circle(r: 33 mm) + spin(circle(r: 9.5 mm, center: [26 mm, 0]), count: 16), 1.2 mm))
+  // ふたの花びらを一回り小さくした台
+  sketch plan on xy { petals = offset(scallop(), -7 mm) }
+  plate = extrude(plan, disc_t - 1 mm)
+  // ふちを斜めに落として、ふたの面となじませる
+  bevel = extrude(plan, 1 mm, from: disc_t - 1 mm, draft: 45 deg)
+  // 位置決めの穴
+  dowels = hole(bevel.top, at: [[-12.5 mm, 2.8 mm], [12.5 mm, 2.8 mm]], d: 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame crest_top = place(origin: [0, 0, disc_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

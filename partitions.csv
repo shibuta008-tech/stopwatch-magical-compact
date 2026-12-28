@@ -1,0 +1,7 @@
+# Name,   Type, SubType,  Offset,   Size
+# 16 MB flash: 7 MB for the firmware, the rest for the scratch app's samples. nvs stays where it was: the settings survive.
+nvs,      data, nvs,      0x9000,   0x5000
+otadata,  data, ota,      0xe000,   0x2000
+app0,     app,  factory,  0x10000,  0x700000
+ffat,     data, fat,      0x710000, 0x8E0000
+coredump, data, coredump, 0xFF0000, 0x10000
