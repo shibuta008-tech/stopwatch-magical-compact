@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StopWatch 魔法少女コンパクト かんたんインストール</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  :root { color-scheme: light; --bg:#fdeaf3; --fg:#4a1230; --sub:#7d4a64; --card:#fffaf0; --line:#f0c9da; --go:#c81e6e; --warn:#fff0c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.8 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:24px 20px 64px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  h1 { font-size:1.5rem; line-height:1.4; margin:0; }
+  h2 { font-size:1.15rem; margin:36px 0 8px; }
+  p { margin:8px 0; }
+  img { display:block; width:100%; height:auto; border-radius:10px; margin:16px 0; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  figure { margin:0; text-align:center; font-size:.9rem; }
+  figure img { margin:12px 0 4px; }
+  .sub { color:var(--sub); font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px; }
+  .warn { background:var(--warn); border-radius:12px; padding:12px 16px; margin-top:16px; }
+  ol { padding-left:1.4em; }
+  li { margin:8px 0; }
+  button { font:inherit; cursor:pointer; }
+  .go { background:var(--go); color:#fff; border:0; border-radius:10px; padding:14px 28px; font-weight:700; font-size:1.1rem; width:100%; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+  .lang { background:none; color:inherit; border:1px solid var(--sub); border-radius:8px; padding:4px 12px; white-space:nowrap; }
+  summary { cursor:pointer; padding:10px 0; font-weight:600; }
+  details { border-top:1px solid var(--line); }
+  html[lang=ja] .en, html[lang=en] .ja { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span class="ja">StopWatch 魔法少女コンパクト</span><span class="en">StopWatch magical-girl compact</span></h1>
+    <button class="lang" id="lang" type="button"></button>
+  </header>
+  <p class="ja">M5Stack StopWatch に、ボイスチェンジャー、DJ スクラッチ、タロット占い、西洋占星術、ペン工場、ボコーダー、時計を入れます。ソフトのインストールは要りません。このページのボタンだけで終わります。</p>
+  <p class="en">Puts a voice changer, a DJ scratch deck, a tarot, western astrology, a vocoder, a clock and a pen-factory game on an M5Stack StopWatch. No software to install: the button on this page does it all. (The device's own screens are in Japanese.)</p>
+  <img src="effects.gif" alt="電源を入れたときのエフェクト / The effects at power-on">
+
+  <div class="card">
+    <ol class="ja">
+      <li><b>パソコン</b>の <b>Chrome</b> か <b>Edge</b> でこのページを開く（スマホ、iPad、Safari ではできません）</li>
+      <li>ほかの M5Stack を外し、StopWatch を <b>データ通信できる USB-C ケーブル</b>でつないで、電源を入れる</li>
+      <li>下のボタンを押し、一覧から「<b>USB JTAG/serial debug unit</b>」を選んで「接続」</li>
+      <li>英語の画面が出たら「<b>INSTALL</b>」を押す。「Erase device」と聞かれたら、チェックを入れずに「<b>NEXT</b>」</li>
+      <li>もう一度「<b>INSTALL</b>」を押し、終わるまで（数分）<b>ケーブルを抜かずに</b>待つ</li>
+    </ol>
+    <ol class="en">
+      <li>Open this page in Chrome or Edge on a computer (not a phone, a tablet or Safari)</li>
+      <li>Unplug other M5Stack devices, connect the StopWatch with a USB-C cable that carries data, and switch it on</li>
+      <li>Press the button below, pick “USB JTAG/serial debug unit” in the list and press Connect</li>
+      <li>Press INSTALL. If asked about “Erase device”, leave it unticked and press NEXT</li>
+      <li>Press INSTALL again and leave the cable in until it finishes (a few minutes)</li>
+    </ol>
+    <esp-web-install-button manifest="manifest.json">
+      <button class="go" slot="activate"><span class="ja">StopWatch に入れる</span><span class="en">Install on the StopWatch</span></button>
+      <p slot="unsupported"><b class="ja">このブラウザーでは入れられません。パソコンの Chrome か Edge で開いてください。</b><b class="en">This browser cannot install it. Open this page in Chrome or Edge on a computer.</b></p>
+      <p slot="not-allowed"><b class="ja">https:// のアドレスで開いてください。</b><b class="en">Open this page at its https:// address.</b></p>
+    </esp-web-install-button>
+    <p class="sub"><span class="ja">版</span><span class="en">Version</span> <span id="ver">–</span></p>
+  </div>
+
+  <div class="warn">
+    <p class="ja"><b>StopWatch（C152）だけに入れてください。</b>CoreS3 など、同じチップを使う別の機種は自動では見分けられません。いま入っているプログラムは上書きされます。あとで<a href="https://docs.m5stack.com/ja/guide/restore_factory/stopwatch">工場出荷時のプログラムに戻す方法</a>は、M5Stack の公式ページにあります。</p>
+    <p class="en"><b>For the StopWatch (C152) only.</b> Other devices with the same chip, such as the CoreS3, cannot be told apart automatically. The program now on the device is replaced; M5Stack explains <a href="https://docs.m5stack.com/en/guide/restore_factory/stopwatch">how to go back to the factory one</a>.</p>
+  </div>
+
+  <h2 class="ja">入れたあと</h2>
+  <h2 class="en">After installing</h2>
+  <img src="screens.png" alt="メニューと各アプリの画面 / The menu and the apps">
+  <ul class="ja">
+    <li>エフェクトのあとにメニューが出ます。カードを横にスワイプして選び、真ん中のカードをタップします。</li>
+    <li>画面の <b>★ は黄色のボタン</b>、<b>♥ は青のボタン</b>です。</li>
+    <li>電源ボタンは、1 回押すと入り、2 回続けて押すと切れます。5 分さわらなくても切れます（電源につないだ「プリンセス時計」は表示し続けます）。</li>
+    <li>音の大きさは「プリンセス設定」で変えられます。</li>
+  </ul>
+  <ul class="en">
+    <li>After the effect comes the menu: swipe sideways through the cards and tap the middle one.</li>
+    <li>On the screen, <b>★ is the yellow button</b> and <b>♥ the blue one</b>.</li>
+    <li>The power button: press once for on, twice quickly for off. After five minutes untouched it goes off by itself (but the clock stays on while it is on the cable).</li>
+    <li>The last card of the menu sets how loud the effects are.</li>
+  </ul>
+  <p class="ja"><a href="https://github.com/shibuta008-tech/stopwatch-magical-compact#使い方">くわしい使い方</a></p>
+
+  <h2 class="ja">ケースを 3D プリントする</h2>
+  <h2 class="en">3D-print the case</h2>
+  <div class="pair">
+    <figure><img src="compact-closed.png" alt=""><figcaption><span class="ja">フタを閉じたとき</span><span class="en">Closed</span></figcaption></figure>
+    <figure><img src="compact-open.png" alt=""><figcaption><span class="ja">フタを開いたとき</span><span class="en">Open</span></figcaption></figure>
+  </div>
+  <p class="sub"><span class="ja">3D モデルから描いた完成図です。</span><span class="en">Drawn from the 3D model.</span></p>
+  <ul>
+    <li><a href="1-base-and-lid.stl" download><span class="ja">本体とふた（PLA）</span><span class="en">Base and lid (PLA)</span></a></li>
+    <li><a href="2-bezel-crest-emblem-buttons.stl" download><span class="ja">中枠、飾り、押しボタン 2 個（PLA）</span><span class="en">Bezel, crest, emblem, two buttons (PLA)</span></a></li>
+    <li><a href="3-jewel-clasp-power.stl" download><span class="ja">宝石、留め具、電源ボタン（PETG）</span><span class="en">Jewel, clasp, power button (PETG)</span></a></li>
+  </ul>
+  <p><a href="https://github.com/shibuta008-tech/stopwatch-magical-compact/blob/main/docs/BUILD.md"><span class="ja">部品表と組み立て方</span><span class="en">Parts and assembly (in Japanese)</span></a></p>
+
+  <h2 class="ja">困ったとき</h2>
+  <h2 class="en">Trouble?</h2>
+  <details><summary><span class="ja">一覧に何も出ない、接続に失敗する</span><span class="en">Nothing in the list, or connecting fails</span></summary>
+    <p class="ja">充電専用のケーブルでは出ません。別のケーブルに替え、パソコンに直接つなぎます。だめなら、USB をつないだまま<b>電源ボタンを緑のランプが光るまで長押し</b>して離し、もう一度ボタンを押します。Arduino IDE や M5Burner など、StopWatch を使っているソフトは閉じてください。</p>
+    <p class="en">A charge-only cable does not work: try another one, plugged straight into the computer. If that fails, keep USB connected, hold the power button until the green light shows, let go and press the button again. Close other software that uses the StopWatch, such as the Arduino IDE or M5Burner.</p>
+  </details>
+  <details><summary><span class="ja">終わったのに画面が黒いまま</span><span class="en">The screen stays black after installing</span></summary>
+    <p class="ja">ケーブルを抜き、電源ボタンを 1 回押します。</p>
+    <p class="en">Unplug the cable and press the power button once.</p>
+  </details>
+  <details><summary><span class="ja">途中で止まった、動きがおかしい</span><span class="en">It stopped halfway, or misbehaves</span></summary>
+    <p class="ja">はじめからやり直せば入ります。それでもおかしいときは、「Erase device」にチェックを入れてやり直してください（音量などの設定は初めの値に戻ります）。</p>
+    <p class="en">Start again from the top. If it still misbehaves, tick “Erase device” and install again (the settings go back to their first values).</p>
+  </details>
+  <details><summary><span class="ja">新しい版に更新したい</span><span class="en">Updating</span></summary>
+    <p class="ja">同じ手順でもう一度入れます。「Erase device」にチェックを入れなければ、設定とギグワークの合計は残ります。</p>
+    <p class="en">Install again the same way. Leave “Erase device” unticked and your settings stay.</p>
+  </details>
+  <p class="sub"><a href="https://github.com/shibuta008-tech/stopwatch-magical-compact">GitHub</a> · <a href="https://github.com/shibuta008-tech/stopwatch-magical-compact/blob/main/THIRD_PARTY.md"><span class="ja">ライセンス</span><span class="en">Licenses</span></a><br>
+  <span class="ja">M5Stack とは関係のない個人の作品です。</span><span class="en">A personal work, not connected with M5Stack.</span></p>
+</main>
+<script>
+  const root = document.documentElement, btn = document.getElementById('lang');
+  function set(l) { root.lang = l; btn.textContent = l === 'ja' ? 'English' : '日本語'; }
+  set((navigator.language || '').startsWith('ja') ? 'ja' : 'en');
+  btn.onclick = () => set(root.lang === 'ja' ? 'en' : 'ja');
+  fetch('manifest.json').then(r => r.json()).then(m => { document.getElementById('ver').textContent = m.version; });
+</script>
+</body>
+</html>
