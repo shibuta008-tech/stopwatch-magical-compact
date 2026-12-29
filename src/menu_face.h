@@ -10,7 +10,7 @@
 
 namespace menuface {
 
-static constexpr int SIZE = 466, ROWS = 7;
+static constexpr int SIZE = 466, ROWS = 8;
 static constexpr int CARD_W = 238, CARD_H = 256;             // one app
 static constexpr int STRIP_Y = 88, STRIP_H = 304, CARD_Y = 136;  // the part that moves; the cards' middle in it
 static constexpr int DOTS_Y = 287;                           // in it as well
@@ -63,6 +63,13 @@ inline void icon(LovyanGFX& c, int i, int x, int y, float k, uint16_t t, uint16_
     c.fillTriangle(x, y - n(20), x - n(6), y - n(8), x + n(6), y - n(8), t);
     c.fillRect(x - n(6), y - n(5), 2 * n(6) + 1, n(19), t);
     c.fillRect(x - n(6), y + n(16), 2 * n(6) + 1, n(4), t);
+  } else if (i == 6) {  // a clock with a bow
+    for (int q : { -1, 1 }) c.fillTriangle(x, y - n(16), x + q * n(13), y - n(22), x + q * n(13), y - n(10), gold);
+    c.fillSmoothCircle(x, y + n(2), n(17), t);
+    c.fillSmoothCircle(x, y + n(2), n(13), back);
+    c.drawWideLine(x, y + n(2), x, y - n(6), 1.6f * k, t);
+    c.drawWideLine(x, y + n(2), x + n(6), y + n(5), 1.6f * k, t);
+    c.fillSmoothCircle(x, y - n(16), n(3.6f), gold);
   } else {
     for (int q = 0; q < 8; ++q) {
       const float a = q * (float)M_PI / 4;
@@ -75,7 +82,7 @@ inline void icon(LovyanGFX& c, int i, int x, int y, float k, uint16_t t, uint16_
 
 // x, y: its middle. lit: it was chosen
 inline void card(LovyanGFX& c, int i, int x, int y, bool lit = false) {
-  static constexpr const char* NAME[ROWS] = { "ボイス", "ボコーダー", "DJ", "占い", "占星術", "ギグワーク", "設定" };
+  static constexpr const char* NAME[ROWS] = { "ボイス", "ボコーダー", "DJ", "占い", "占星術", "ギグワーク", "時計", "設定" };
   const uint16_t back = lit ? jewel : cream;
   c.fillSmoothRoundRect(x - CARD_W / 2, y - CARD_H / 2, CARD_W, CARD_H, 34, gold);
   c.fillSmoothRoundRect(x - CARD_W / 2 + 5, y - CARD_H / 2 + 5, CARD_W - 10, CARD_H - 10, 29, back);

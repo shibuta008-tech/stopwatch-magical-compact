@@ -132,6 +132,9 @@ void present(LovyanGFX& g);
 void vibrate(uint16_t ms, uint8_t level = 160);
 void tickVibration(uint32_t now);
 
+// タッチとボタンの今の状態（M5.update() のあとに呼ぶ）
+InputState hands(uint32_t now);
+
 // 本体の時計（RTC）。未設定・異常値なら false
 bool readClock(LocalTime* t);
 void setClock(const LocalTime& t);

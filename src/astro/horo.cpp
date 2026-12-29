@@ -183,6 +183,35 @@ void computeAll(App& a) {
   a.synastryValid = false;
 }
 
+#ifdef ARDUINO
+InputState hands(uint32_t now) {
+  constexpr int TOUCH_UP = -10;  // a finger lands lower than it aims
+  InputState in;
+  in.now = now;
+  const auto t = M5.Touch.getDetail();
+  in.hasTouch = t.state != m5::touch_state_t::none;
+  if (in.hasTouch) {
+    Touch& o = in.touch;
+    o.x = t.x;
+    o.y = t.y + TOUCH_UP;
+    o.prev_y = t.prev_y + TOUCH_UP;
+    o.base_x = t.base_x;
+    o.base_y = t.base_y + TOUCH_UP;
+    o.pressed = t.isPressed();
+    o.began = t.wasPressed();
+    o.dragging = t.isDragging();
+    o.flicking = t.isFlicking();
+    o.clicked = t.wasClicked();
+    o.flicked = t.wasFlicked();
+  }
+  in.btnAClick = M5.BtnA.wasClicked();
+  in.btnBClick = M5.BtnB.wasClicked();
+  in.btnAHold = M5.BtnA.wasHold();
+  in.btnBHold = M5.BtnB.wasHold();
+  return in;
+}
+#endif
+
 bool readClock(LocalTime* t) {
 #ifdef ARDUINO
   if (M5.Rtc.isEnabled()) {

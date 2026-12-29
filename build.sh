@@ -1,5 +1,5 @@
 #!/bin/bash
-# StopWatch 6 in 1 (voice changer, vocoder, DJ scratch, tarot, astrology, pen factory), with a pinned toolchain of its own (tools/.venv, .pio-core).
+# StopWatch 7 in 1 (voice changer, vocoder, DJ scratch, tarot, astrology, pen factory, clock), with a pinned toolchain of its own (tools/.venv, .pio-core).
 #   ./build.sh build                    compile (warnings in src/ are errors)
 #   ./build.sh test                     host tests of the sound, the knob, the tarot and the astrology
 #   ./build.sh preview                  draw the screen on the Mac -> tools/preview/out/*.png (needs SDL2 and ImageMagick or sips)

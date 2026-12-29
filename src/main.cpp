@@ -1,4 +1,4 @@
-// M5Stack StopWatch: a menu of six apps and a setting, shown at every start.
+// M5Stack StopWatch: a menu of seven apps and a setting, shown at every start.
 #include <M5Unified.h>
 #include <Preferences.h>
 #include <bootloader_random.h>
@@ -291,7 +291,7 @@ void menuSetup(bool back) {
   if (!s_strip.createSprite(menuface::SIZE, menuface::STRIP_H) || !s_cards.begin()) Serial.println("menu: no memory for the cards");
   if (opening) intro(anyIntro());
   draw();
-  Serial.println("menu: 1 voice | 2 vocoder | 3 scratch | 4 tarot | 5 astrology | 6 pens | 7 settings");
+  Serial.println("menu: 1 voice | 2 vocoder | 3 scratch | 4 tarot | 5 astrology | 6 pens | 7 clock | 8 settings");
 }
 
 // A try of the Unit Mic without the USB cable: it may bring in noise. What is recorded stays in the PSRAM till the next start
@@ -418,6 +418,7 @@ void setup() {
     case app::TAROT: tarotapp::setup(); break;
     case app::ASTRO: astroapp::setup(); break;
     case app::PEN: penapp::setup(); break;
+    case app::CLOCK: clockapp::setup(); break;
     default: menuSetup(ordered);
   }
 }
@@ -426,6 +427,7 @@ void loop() {
   switch (s_app) {
     case app::VOICE:
     case app::VOCODER:
+    case app::CLOCK:
     case app::ASTRO: vTaskDelete(nullptr); break;  // they have tasks of their own
     case app::SCRATCH: scratch::loop(); break;
     case app::TAROT: tarotapp::loop(); break;

@@ -9,7 +9,6 @@
 
 namespace {
 
-constexpr int TOUCH_UP = -10;        // a finger lands lower than it aims
 constexpr uint32_t STILL_MS = 2500;  // nothing moves any more so long after the last touch: no need to draw
 
 App s_app;
@@ -27,32 +26,6 @@ const screens::Screen* screenOf(ScreenId id) {
     case ScreenId::Match: return &screens::kMatch;
     default: return &screens::kHome;
   }
-}
-
-InputState hands(uint32_t now) {
-  InputState in;
-  in.now = now;
-  const auto t = M5.Touch.getDetail();
-  in.hasTouch = t.state != m5::touch_state_t::none;
-  if (in.hasTouch) {
-    Touch& o = in.touch;
-    o.x = t.x;
-    o.y = t.y + TOUCH_UP;
-    o.prev_y = t.prev_y + TOUCH_UP;
-    o.base_x = t.base_x;
-    o.base_y = t.base_y + TOUCH_UP;
-    o.pressed = t.isPressed();
-    o.began = t.wasPressed();
-    o.dragging = t.isDragging();
-    o.flicking = t.isFlicking();
-    o.clicked = t.wasClicked();
-    o.flicked = t.wasFlicked();
-  }
-  in.btnAClick = M5.BtnA.wasClicked();
-  in.btnBClick = M5.BtnB.wasClicked();
-  in.btnAHold = M5.BtnA.wasHold();
-  in.btnBHold = M5.BtnB.wasHold();
-  return in;
 }
 
 // Serial, for tests from the computer: the buttons, or a tap: t233,267 and the end of the line
@@ -91,7 +64,7 @@ void step() {
   horo::tickVibration(now);
   InputState in;
   in.now = now;
-  if (!waking) in = hands(now);
+  if (!waking) in = horo::hands(now);
   readSerial(in);
   if (in.hasTouch || in.btnAClick || in.btnBClick || in.btnAHold || in.btnBHold) touched = now;
 

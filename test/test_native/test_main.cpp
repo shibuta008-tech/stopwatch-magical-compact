@@ -7,6 +7,7 @@
 
 #include "changer.h"
 #include "idle_watch.h"
+#include "../../src/clock/clock_logic.h"
 #include "knob.h"
 #include "menu_swipe.h"
 #include "pen/pen_game.h"
@@ -577,6 +578,33 @@ static void test_swipe() {
   w.down(233, 224, 1); TEST_ASSERT_EQUAL_INT(Swipe::NOTHING, w.up(50));
 }
 
+// ---- the clock
+static void test_clock() {
+  using namespace princessclock;
+  TEST_ASSERT_EQUAL_INT(2, weekday(2026, 12, 29));
+  TEST_ASSERT_EQUAL_INT(6, weekday(2000, 1, 1));
+  TEST_ASSERT_EQUAL_INT(2, weekday(2028, 2, 29));
+  TEST_ASSERT_EQUAL_INT(3, weekday(2028, 3, 1));
+  TEST_ASSERT_TRUE((Now{ 2026, 12, 29, 23, 59, 59 }.good()));
+  TEST_ASSERT_FALSE((Now{ 2000, 1, 1, 0, 0, 0 }.good()));
+  TEST_ASSERT_FALSE((Now{ 2026, 12, 29, 24, 0, 0 }.good()));
+  bool been[7][7] = {};
+  Shift was = shift(0, 0);
+  for (int m = 0; m < 24 * 60; ++m) {  // everywhere, by one pixel at a time
+    const Shift s = shift(m / 60, m % 60);
+    TEST_ASSERT_TRUE(abs(s.x) <= 3 && abs(s.y) <= 3);
+    TEST_ASSERT_TRUE(abs(s.x - was.x) + abs(s.y - was.y) <= 1);
+    been[s.y + 3][s.x + 3] = true;
+    was = s;
+  }
+  for (auto& r : been) for (bool b : r) TEST_ASSERT_TRUE(b);
+  Plug p;
+  TEST_ASSERT_FALSE(p.step(true)); TEST_ASSERT_FALSE(p.step(true)); TEST_ASSERT_TRUE(p.step(true)); TEST_ASSERT_TRUE(p.in);
+  TEST_ASSERT_FALSE(p.step(false)); TEST_ASSERT_FALSE(p.step(true)); TEST_ASSERT_FALSE(p.step(false)); TEST_ASSERT_FALSE(p.step(false));
+  TEST_ASSERT_TRUE(p.in);
+  TEST_ASSERT_TRUE(p.step(false)); TEST_ASSERT_FALSE(p.in);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_pitch_and_formant);
@@ -599,5 +627,6 @@ int main() {
   RUN_TEST(test_keys);
   RUN_TEST(test_robot);
   RUN_TEST(test_swipe);
+  RUN_TEST(test_clock);
   return UNITY_END();
 }

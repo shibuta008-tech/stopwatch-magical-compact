@@ -3,6 +3,7 @@
 #include "../../src/menu_face.h"
 #include "../../src/menu_swipe.h"
 #include "../../src/vocoder/vocoder_face.h"
+#include "../../src/clock/clock_face.h"
 #include "../../src/pen/pen_face.h"
 #include "../../src/scratch/disc_face.h"
 #include "../../src/tarot/tarot_face.h"
@@ -109,10 +110,25 @@ int main(int n_, char** v) {
   }
   menu(c, 4);
   save(c, out + "menu_astro");
-  for (int i = 2; i < 6; ++i) { menu(c, i); save(c, out + "menu_" + std::to_string(i)); }
+  for (int i = 2; i < 7; ++i) { menu(c, i); save(c, out + "menu_" + std::to_string(i)); }
   menu(c, 1.4f); save(c, out + "menu_moving");
   menu(c, menuface::ROWS - 1);
   save(c, out + "menu_last");
+
+  M5Canvas ground;
+  ground.setColorDepth(16);
+  if (!ground.createSprite(face::SIZE, face::SIZE)) return 1;
+  clockface::ground(ground);
+  const auto clock = [&](princessclock::Now n, bool set, bool hint, const char* name) {
+    clockface::still(c, ground, n, set, hint);
+    if (set) clockface::moving(c, n, n.second + 0.02f);
+    save(c, out + name);
+  };
+  clock({ 2026, 12, 29, 12, 34, 10 }, true, false, "clock");
+  clock({ 2026, 12, 29, 9, 5, 50 }, true, true, "clock_hint");
+  clock({ 2027, 10, 26, 20, 58, 38 }, true, false, "clock_2");
+  clock({ 2027, 1, 3, 17, 46, 0 }, true, false, "clock_3");
+  clock({}, false, true, "clock_unset");
 
   uint8_t peaks[discface::RING];
   for (int i = 0; i < discface::RING; ++i) peaks[i] = (uint8_t)(255 * fabsf(sinf(i * 0.21f) * cosf(i * 0.05f)));
